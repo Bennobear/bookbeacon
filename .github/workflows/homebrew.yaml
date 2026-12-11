@@ -27,4 +27,4 @@ jobs:
           brew bump-cask-pr \
             --version "$VERSION" \
             --no-browse \
-            kennethsible/tap/jellyfin-rpc
+            kennethsible/tap/BookOrbit-rpc

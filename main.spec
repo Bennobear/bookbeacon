@@ -6,18 +6,21 @@ from PyInstaller.utils.hooks import collect_data_files
 
 match platform.system():
     case 'Windows':
-        exe_name, coll_name = 'Jellyfin RPC', 'Jellyfin RPC'
+        exe_name, coll_name = 'BookOrbit RPC', 'BookOrbit RPC'
+        app_icon = 'images/icons/icon.ico'
     case 'Darwin':
-        exe_name, coll_name = 'jellyfin-rpc', 'jellyfin-rpc'
+        exe_name, coll_name = 'bookorbit-rpc', 'bookorbit-rpc'
+        app_icon = 'images/icons/icon.icns'
     case _:
-        exe_name, coll_name = 'jellyfin-rpc', 'Jellyfin RPC'
+        exe_name, coll_name = 'bookorbit-rpc', 'BookOrbit RPC'
+        app_icon = None
 
 a = Analysis(
-    ['src/jellyfin_rpc/__main__.py'],
+    ['src/bookorbit_rpc/__main__.py'],
     pathex=['src'],
     binaries=[],
     datas=[
-        ('jellyfin_rpc.ini', '.'),
+        ('bookorbit_rpc.ini', '.'),
         ('images/assets', 'images/assets'),
         ('images/icons', 'images/icons'),
         *collect_data_files('certifi'),
@@ -31,6 +34,7 @@ a = Analysis(
     noarchive=False,
     optimize=0,
 )
+
 pyz = PYZ(a.pure)
 
 exe = EXE(
@@ -50,7 +54,7 @@ exe = EXE(
     target_arch=os.getenv('MACOS_ARCH'),
     codesign_identity=None,
     entitlements_file=None,
-    icon=['images/icons/icon.ico'],
+    icon=app_icon,
 )
 
 coll = COLLECT(
@@ -66,12 +70,15 @@ coll = COLLECT(
 if platform.system() == 'Darwin':
     app = BUNDLE(
         coll,
-        name='Jellyfin RPC.app',
+        name='BookOrbit RPC.app',
         icon='images/icons/icon.icns',
-        bundle_identifier='com.kennethsible.jellyfin-rpc',
+        bundle_identifier='com.bookorbitrpc.desktop',
         info_plist={
-            'CFBundleName': 'Jellyfin RPC',
-            'CFBundleDisplayName': 'Jellyfin RPC',
-            'NSAppleEventsUsageDescription': 'Jellyfin RPC requires permission for "System Events" to run at startup.',
+            'CFBundleName': 'BookOrbit RPC',
+            'CFBundleDisplayName': 'BookOrbit RPC',
+            'NSAppleEventsUsageDescription': (
+                'BookOrbit RPC requires permission for '
+                '"System Events" to run at startup.'
+            ),
         },
     )

@@ -6,11 +6,11 @@ Closes #
 
 ### Summary of Changes
 <!-- Provide a concise breakdown of the changes introduced by this pull request. -->
-- 
+-
 
 ### Verification & Testing
 <!-- Explain how you verified these changes and confirmed no regressions were introduced. -->
-- [ ] Tested locally with Jellyfin and Discord clients
+- [ ] Tested locally with BookOrbit and Discord clients
 - [ ] Includes screenshots (if GUI changes were made)
 - [ ] Ran `uv run ruff format --check src/`
 - [ ] Ran `uv run ruff check src/`

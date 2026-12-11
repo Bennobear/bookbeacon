@@ -1,85 +1,141 @@
-# Contributing
+# Contributing to BookOrbit RPC
 
-Thank you for your interest in contributing to Jellyfin RPC! Please review these guidelines before getting started.
+Thank you for your interest in contributing to BookOrbit RPC! Contributions are welcome, whether they involve bug fixes, new features, documentation, translations, or improvements to existing functionality.
 
-## 1. Issue & Approval Process
+BookOrbit RPC is an independent, community-developed project derived from [Jellyfin-RPC](https://github.com/kennethsible/jellyfin-rpc).
 
-To prevent wasted effort on unwanted features, architectural mismatches, or duplicate work:
+## 1. Issues & Feature Requests
 
-- **Open an Issue First:** Every pull request must be linked to an existing GitHub issue created for discussion.
-- **Wait for Approval:** Do not open a pull request until the issue has been discussed and approved by a maintainer.
-- **Unapproved PRs**: Pull requests submitted without an approved issue may be closed or placed on hold.
+Before starting work on a contribution:
 
-## 2. Policy on AI-Assisted Code
+- Check existing issues and pull requests to avoid duplicate work.
+- Open an issue to discuss major features, architectural changes, or significant improvements.
+- Wait for maintainer approval before implementing major changes.
+- Minor bug fixes, documentation improvements, and typo corrections may be submitted directly through a pull request.
 
-If you are using any kind of AI assistance to contribute to Jellyfin RPC, it must be disclosed in the pull request. We recognize that AI tools can enhance developer productivity, but we maintain strict standards regarding code quality and understanding:
+## 2. AI-Assisted Contributions
 
-- **Permitted:** AI assistance is allowed, provided that you fully understand and verify the intended functionality of each change you submit.
-- **Prohibited:**
-  - **No "Vibe Coding":** Submitting unverified, untested, or poorly understood code generated purely through prompts is strictly forbidden.
-  - **No Autonomous Agent Commits:** Direct commits or PRs generated end-to-end by automated AI coding agents will be rejected.
-- **Ownership:** You are fully responsible for all code you submit. If you cannot explain the logic, design decisions, or edge cases during review, the contribution will be rejected.
+AI-assisted development is welcome. Contributors may use AI tools for code generation, debugging, documentation, refactoring, and testing.
 
-## 3. Getting Started & Development
+However, all contributions must meet the same quality standards, regardless of how they were created.
+
+- Review and understand all code before submitting it.
+- Verify that generated code behaves as intended.
+- Disclose significant AI assistance in your pull request.
+- Do not submit unreviewed or untested AI-generated changes.
+- Never share API keys, credentials, or sensitive configuration data with AI tools.
+
+Contributors remain responsible for their submissions, including their functionality, security, maintainability, and licensing compatibility.
+
+## 3. Getting Started
 
 This project uses [uv](https://docs.astral.sh/uv/getting-started/installation/) to manage its Python environment and dependencies.
 
-1. **Fork and Clone:** Fork the repository on GitHub and clone your fork locally:
+### Fork and Clone
 
-   ```bash
-   git clone https://github.com/<your-username>/jellyfin-rpc.git
-   cd jellyfin-rpc
-   ```
+Fork the repository on GitHub and clone your fork locally:
 
-2. **Install Dependencies:** Sync all dependencies, including development packages:
+```bash
+git clone https://github.com/<your-username>/bookorbit-rpc.git
+cd bookorbit-rpc
+```
 
-   ```bash
-   uv sync --all-extras
-   ```
+### Install Dependencies
 
-3. **Create a Feature Branch:** Create a descriptive feature branch off `main`:
+```bash
+uv sync --all-extras
+```
 
-   ```bash
-   git checkout -b descriptive-branch-name
-   ```
+### Create a Feature Branch
 
-4. **Local Testing:** Test your changes against a running Jellyfin instance and Discord client to ensure the RPC functions as intended without regressions.
+```bash
+git checkout -b descriptive-branch-name
+```
 
-## 4. Code Standards & Quality Checks
+## 4. Testing
 
-All pull requests run automated checks in GitHub Actions. Run the following commands locally before staging or pushing your changes to ensure they pass:
+Before submitting changes, test them against a running BookOrbit instance and Discord desktop client where applicable.
 
-- **Formatting (Ruff):**
+Depending on the nature of your contribution, consider testing:
 
-  ```bash
-  uv run ruff format --check src/
-  ```
+- BookOrbit API authentication and connectivity.
+- Book metadata and reading progress synchronization.
+- Reading activity synchronized through Apogee or Kobo.
+- Discord Rich Presence updates.
+- Inactivity detection and presence clearing.
+- Server disconnections and automatic reconnection.
+- Application configuration and system tray functionality.
 
-- **Linting (Ruff):**
+You are not required to own every supported reading device. Please indicate which environments and clients you tested in your pull request.
 
-  ```bash
-  uv run ruff check src/
-  ```
+## 5. Code Standards & Quality Checks
 
-- **Type Checking (Mypy):**
+Run the following quality checks locally before submitting a pull request.
 
-  ```bash
-  uv run mypy src/
-  ```
+### Formatting
+
+```bash
+uv run ruff format --check src/
+```
+
+### Linting
+
+```bash
+uv run ruff check src/
+```
+
+### Type Checking
+
+```bash
+uv run mypy src/
+```
 
 ### Commit Guidelines
 
-- **Atomic Commits:** Keep commits focused and descriptive. You may use conventional commit prefixes where applicable (e.g., `feat:`, `fix:`, `docs:`, `refactor:`), though they are not strictly enforced.
-- **No Secrets:** Never commit personal API keys, Jellyfin server URLs, Discord application secrets, or sensitive configuration data.
+Keep commits focused, descriptive, and relevant to the contribution.
 
-## 5. Submitting a Pull Request
+Conventional commit prefixes are encouraged:
 
-Keep your pull request focused on the approved issue and avoid including unrelated changes. Once your issue has been approved, your changes are locally tested, and all quality checks pass:
+- `feat:` New features
+- `fix:` Bug fixes
+- `docs:` Documentation changes
+- `refactor:` Code restructuring
+- `test:` Testing improvements
+- `chore:` Maintenance tasks
 
-1. Push your branch to your fork.
-2. Open a Pull Request targeting the `main` branch.
-3. Fill out the PR template completely:
-   - Link the approved issue (e.g., `Fixes #12` or `Closes #45`).
-   - Provide a concise summary of the changes and how you verified them.
-   - Include screenshots if you are introducing GUI changes.
-4. Address code review feedback promptly. Keep discussions polite and constructive.
+Never commit personal API keys, credentials, private server URLs, or sensitive configuration files.
+
+## 6. Submitting a Pull Request
+
+When your changes are ready:
+
+1. Push your feature branch to your fork.
+2. Open a pull request targeting the `main` branch.
+3. Link the relevant issue, if applicable.
+4. Describe your changes and their purpose.
+5. Explain how you tested your changes.
+6. Disclose significant AI assistance, if applicable.
+7. Include screenshots for visual or GUI changes.
+8. Address maintainer feedback constructively.
+
+Keep pull requests focused and avoid including unrelated changes.
+
+## 7. Security
+
+If you discover a security vulnerability, avoid disclosing sensitive details in a public issue. Contact the project maintainer privately where possible.
+
+Never include credentials, authentication tokens, or sensitive user information in issues, logs, screenshots, or pull requests.
+
+## 8. Licensing & Attribution
+
+By contributing to BookOrbit RPC, you agree that your contributions will be distributed under the project's MIT License.
+
+BookOrbit RPC is derived from Jellyfin-RPC. Original copyright notices and license terms must be preserved where applicable.
+
+BookOrbit RPC is an unofficial integration and is not affiliated with or endorsed by BookOrbit or Discord.
+
+## 9. Community
+
+Please be respectful, constructive, and welcoming to other contributors, regardless of their experience level.
+
+Thank you for helping improve BookOrbit RPC!

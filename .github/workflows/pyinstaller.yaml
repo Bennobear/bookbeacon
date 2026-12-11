@@ -61,28 +61,28 @@ jobs:
 
           mkdir -p dist/AppDir/usr/bin
           mkdir -p dist/AppDir/usr/lib
-          cp images/icons/icon.png dist/AppDir/jellyfin-rpc.png
-          mv "dist/Jellyfin RPC" dist/AppDir/usr/lib/jellyfin-rpc
-          ln -s ../lib/jellyfin-rpc/jellyfin-rpc dist/AppDir/usr/bin/jellyfin-rpc
+          cp images/icons/icon.png dist/AppDir/BookOrbit-rpc.png
+          mv "dist/BookOrbit RPC" dist/AppDir/usr/lib/BookOrbit-rpc
+          ln -s ../lib/BookOrbit-rpc/BookOrbit-rpc dist/AppDir/usr/bin/BookOrbit-rpc
 
           ARCH_NAME=$(uname -m)
           cp -P /usr/lib/${ARCH_NAME}-linux-gnu/libxcb-cursor.so* dist/AppDir/usr/lib/
 
           mkdir -p dist/AppDir/usr/share/icons/hicolor/256x256/apps
           mkdir -p dist/AppDir/usr/share/icons/hicolor/512x512/apps
-          cp images/docs/icon_256x256.png dist/AppDir/usr/share/icons/hicolor/256x256/apps/jellyfin-rpc.png
-          cp images/docs/icon_512x512.png dist/AppDir/usr/share/icons/hicolor/512x512/apps/jellyfin-rpc.png
+          cp images/docs/icon_256x256.png dist/AppDir/usr/share/icons/hicolor/256x256/apps/BookOrbit-rpc.png
+          cp images/docs/icon_512x512.png dist/AppDir/usr/share/icons/hicolor/512x512/apps/BookOrbit-rpc.png
 
-          cat << 'EOF' > dist/AppDir/jellyfin-rpc.desktop
+          cat << 'EOF' > dist/AppDir/BookOrbit-rpc.desktop
           [Desktop Entry]
           Type=Application
-          Name=Jellyfin RPC
-          Comment=Discord Rich Presence for Jellyfin
-          Exec=jellyfin-rpc
-          Icon=jellyfin-rpc
+          Name=BookOrbit RPC
+          Comment=Discord Rich Presence for BookOrbit
+          Exec=BookOrbit-rpc
+          Icon=BookOrbit-rpc
           Terminal=false
           Categories=Network;
-          StartupWMClass=jellyfin-rpc
+          StartupWMClass=BookOrbit-rpc
           EOF
 
           cat << 'EOF' > dist/AppDir/AppRun
@@ -91,8 +91,8 @@ jobs:
           if [ -n "${LD_LIBRARY_PATH}" ]; then
               export APPIMAGE_LD_LIBRARY_PATH_ORIG="${LD_LIBRARY_PATH}"
           fi
-          export LD_LIBRARY_PATH="${APPDIR}/usr/lib:${APPDIR}/usr/lib/jellyfin-rpc${LD_LIBRARY_PATH:+:${LD_LIBRARY_PATH}}"
-          exec "${APPDIR}/usr/bin/jellyfin-rpc" "$@"
+          export LD_LIBRARY_PATH="${APPDIR}/usr/lib:${APPDIR}/usr/lib/BookOrbit-rpc${LD_LIBRARY_PATH:+:${LD_LIBRARY_PATH}}"
+          exec "${APPDIR}/usr/bin/BookOrbit-rpc" "$@"
           EOF
           chmod +x dist/AppDir/AppRun
 
@@ -102,8 +102,8 @@ jobs:
           mv squashfs-root appimagetool.AppDir
 
           export ARCH="${ARCH_NAME}"
-          UPDATE_INFO="gh-releases-zsync|kennethsible|jellyfin-rpc|latest|*${{ matrix.platform }}*.AppImage.zsync"
-          APPIMAGE_NAME="jellyfin-rpc-${VERSION}-${{ matrix.platform }}.AppImage"
+          UPDATE_INFO="gh-releases-zsync|kennethsible|BookOrbit-rpc|latest|*${{ matrix.platform }}*.AppImage.zsync"
+          APPIMAGE_NAME="BookOrbit-rpc-${VERSION}-${{ matrix.platform }}.AppImage"
           ./appimagetool.AppDir/AppRun -u "$UPDATE_INFO" dist/AppDir "$APPIMAGE_NAME"
 
           mv "${APPIMAGE_NAME}"* dist/
@@ -115,26 +115,26 @@ jobs:
           VERSION=$(uv version --short)
           brew install create-dmg
           create-dmg \
-            --volname "Jellyfin RPC v$VERSION" \
+            --volname "BookOrbit RPC v$VERSION" \
             --window-size 440 270 \
             --icon-size 100 \
-            --icon "Jellyfin RPC.app" 100 100 \
-            --hide-extension "Jellyfin RPC.app" \
+            --icon "BookOrbit RPC.app" 100 100 \
+            --hide-extension "BookOrbit RPC.app" \
             --app-drop-link 300 100 \
             --no-internet-enable \
-            "dist/jellyfin-rpc-$VERSION-${{ matrix.platform }}.dmg" \
-            "dist/Jellyfin RPC.app"
+            "dist/BookOrbit-rpc-$VERSION-${{ matrix.platform }}.dmg" \
+            "dist/BookOrbit RPC.app"
       - name: Build Inno Setup (Windows Only)
         if: startsWith(matrix.os, 'windows')
         shell: pwsh
         run: |
           $VERSION = uv version --short
-          iscc "/DMyAppVersion=$VERSION" "/Fjellyfin-rpc-$VERSION-${{ matrix.platform }}" jellyfin-rpc.iss
+          iscc "/DMyAppVersion=$VERSION" "/FBookOrbit-rpc-$VERSION-${{ matrix.platform }}" BookOrbit-rpc.iss
       - name: Prepare Artifact Name
         shell: bash
         run: |
           VERSION=$(uv version --short)
-          echo "ARTIFACT_NAME=jellyfin-rpc-$VERSION-${{ matrix.platform }}" >> $GITHUB_ENV
+          echo "ARTIFACT_NAME=BookOrbit-rpc-$VERSION-${{ matrix.platform }}" >> $GITHUB_ENV
           if [[ "${{ matrix.os }}" == ubuntu* ]]; then
             echo 'ARTIFACT_PATH=dist/*.AppImage*' >> $GITHUB_ENV
           elif [[ "${{ matrix.os }}" == windows* ]]; then

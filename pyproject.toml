@@ -1,11 +1,21 @@
 [project]
-name = "jellyfin-rpc"
-version = "1.15.0"
-description = "Discord RPC for Jellyfin"
+name = "bookorbit-rpc"
+version = "0.1.0"
+description = "Discord Rich Presence for BookOrbit reading activity"
 readme = "README.md"
 license = { file = "LICENSE" }
-authors = [{ name = "Ken Sible", email = "ksible@outlook.com" }]
+authors = [{ name = "BookOrbit RPC Contributors" }]
 requires-python = ">=3.12"
+keywords = [
+    "bookorbit",
+    "discord",
+    "rich-presence",
+    "rpc",
+    "reading",
+    "books",
+    "kobo",
+    "apogee",
+]
 dependencies = [
     "aiohttp>=3.14.5",
     "aiohttp-client-cache>=0.15.0",
@@ -16,16 +26,20 @@ dependencies = [
 ]
 
 [project.optional-dependencies]
-gui = ["PySide6>=6.12.1", "pyinstaller>=6.22.3"]
+gui = [
+    "PySide6>=6.12.1",
+    "pyinstaller>=6.22.3",
+]
 
 [dependency-groups]
-dev = ["ruff>=0.17.6", "mypy>=2.4.1", "types-requests"]
-
-[project.urls]
-homepage = "https://github.com/kennethsible/jellyfin-rpc"
+dev = [
+    "ruff>=0.17.6",
+    "mypy>=2.4.1",
+    "types-requests",
+]
 
 [project.scripts]
-jellyfin-rpc = "jellyfin_rpc.main:main"
+bookorbit-rpc = "bookorbit_rpc.main:main"
 
 [tool.ruff]
 line-length = 100
@@ -48,6 +62,9 @@ untyped_calls_exclude = ["pypresence"]
 
 [tool.hatch.metadata]
 allow-direct-references = true
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/bookorbit_rpc"]
 
 [build-system]
 requires = ["hatchling>=1.33.0"]

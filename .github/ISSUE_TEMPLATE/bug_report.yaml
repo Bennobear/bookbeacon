@@ -1,5 +1,5 @@
 name: Bug Report
-description: Report an issue or unexpected behavior in Jellyfin RPC.
+description: Report an issue or unexpected behavior in BookOrbit RPC.
 labels: ["bug"]
 body:
   - type: markdown
@@ -10,7 +10,7 @@ body:
     id: os
     attributes:
       label: Operating System
-      description: What OS are you running Jellyfin RPC on?
+      description: What OS are you running BookOrbit RPC on?
       options:
         - Windows
         - macOS
@@ -21,7 +21,7 @@ body:
     id: rpc-version
     attributes:
       label: RPC Version
-      description: What version of Jellyfin RPC are you using?
+      description: What version of BookOrbit RPC are you using?
       placeholder: "e.g., 1.14.0"
     validations:
       required: true
@@ -29,7 +29,7 @@ body:
     id: server-version
     attributes:
       label: Server Version
-      description: What version is your Jellyfin server running?
+      description: What version is your BookOrbit server running?
       placeholder: "e.g., 12.4"
     validations:
       required: true
@@ -37,8 +37,8 @@ body:
     id: client-info
     attributes:
       label: Client Information
-      description: Which Jellyfin client are you playing media from?
-      placeholder: "e.g., Jellyfin Media Player / Web"
+      description: Which BookOrbit client are you playing media from?
+      placeholder: "e.g., BookOrbit Media Player / Web"
     validations:
       required: true
   - type: textarea
@@ -58,9 +58,9 @@ body:
         *Please review and redact any sensitive information.*
 
         Log files default to the following directories:
-        - Windows: `%AppData%\Jellyfin RPC`
-        - macOS: `~/Library/Application Support/Jellyfin RPC`
-        - Linux: `~/.config/jellyfin-rpc`
+        - Windows: `%AppData%\BookOrbit RPC`
+        - macOS: `~/Library/Application Support/BookOrbit RPC`
+        - Linux: `~/.config/BookOrbit-rpc`
       render: shell
     validations:
       required: false

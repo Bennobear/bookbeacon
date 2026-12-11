@@ -1,11 +1,11 @@
 name: Feature Proposal
-description: Propose an enhancement or new feature for Jellyfin RPC.
+description: Propose an enhancement or new feature for BookOrbit RPC.
 labels: ["enhancement"]
 body:
   - type: markdown
     attributes:
       value: |
-        Please refer to our [Contributing Guidelines](https://github.com/kennethsible/jellyfin-rpc/blob/main/CONTRIBUTING.md) before submitting a feature proposal. 
+        Please refer to our [Contributing Guidelines](https://github.com/kennethsible/BookOrbit-rpc/blob/main/CONTRIBUTING.md) before submitting a feature proposal. 
         All features must be discussed and approved prior to opening a pull request.
   - type: textarea
     id: problem

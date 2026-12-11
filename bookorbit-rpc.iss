@@ -1,9 +1,9 @@
-#define MyAppName "Jellyfin RPC"
-#define MyAppPublisher "Ken Sible"
-#define MyAppExeName "Jellyfin RPC.exe"
+#define MyAppName "BookOrbit RPC"
+#define MyAppPublisher "BookOrbit RPC Contributors"
+#define MyAppExeName "BookOrbit RPC.exe"
 
 [Setup]
-AppId={{CA601CE1-8017-4606-9A22-BFF4F7D749D8}
+AppId={{B6E92C47-4D81-4FA3-9C52-7E3B18D064AF}
 AppName={#MyAppName}
 AppVersion={#MyAppVersion}
 AppPublisher={#MyAppPublisher}
@@ -13,8 +13,9 @@ ArchitecturesInstallIn64BitMode=x64compatible arm64
 DefaultGroupName={#MyAppName}
 DisableProgramGroupPage=yes
 OutputDir=dist\installer
-OutputBaseFilename="Jellyfin RPC v{#MyAppVersion} Setup"
+OutputBaseFilename="BookOrbit RPC v{#MyAppVersion} Setup"
 SetupIconFile=images\icons\icon.ico
+UninstallDisplayIcon={app}\{#MyAppExeName}
 Compression=lzma2/ultra64
 SolidCompression=yes
 WizardStyle=modern
@@ -30,7 +31,7 @@ Name: "desktopicon"; Description: "{cm:CreateDesktopIcon}"; GroupDescription: "{
 Type: filesandordirs; Name: "{app}\_internal"
 
 [Files]
-Source: "dist\Jellyfin RPC\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
+Source: "dist\BookOrbit RPC\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
 
 [Icons]
 Name: "{group}\{#MyAppName}"; Filename: "{app}\{#MyAppExeName}"
