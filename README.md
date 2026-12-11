@@ -1,324 +1,224 @@
 <!-- markdownlint-disable MD033 MD041 -->
 <div align="center">
-  <img alt="BookOrbit RPC Banner" src="images/docs/bookorbit_rpc_banner.svg" width="600">
+  <img alt="BookOrbit RPC" src="images/docs/bookorbit_rpc_banner.svg" width="600">
 </div>
 
-<p align="center">
-  <strong>Discord Rich Presence for BookOrbit</strong>
-</p>
+<p align="center"><strong>Discord Rich Presence for BookOrbit</strong></p>
 
 <p align="center">
-  <img src="https://img.shields.io/badge/license-MIT-green" alt="MIT License" />
-  <img src="https://img.shields.io/badge/status-in%20development-orange" alt="Development Status" />
-  <img src="https://img.shields.io/badge/Discord-Rich%20Presence-5865F2" alt="Discord Rich Presence" />
-  <img src="https://img.shields.io/badge/Python-3776AB?logo=python&logoColor=white" alt="Python" />
+  <a href="https://github.com/Bennobear/bookorbit-rpc/releases"><img alt="GitHub release" src="https://img.shields.io/github/v/release/Bennobear/bookorbit-rpc"></a>
+  <a href="LICENSE"><img alt="MIT License" src="https://img.shields.io/badge/license-MIT-green"></a>
+  <img alt="Discord Rich Presence" src="https://img.shields.io/badge/Discord-Rich%20Presence-5865F2">
+  <img alt="Python 3.12+" src="https://img.shields.io/badge/Python-3.12%2B-3776AB?logo=python&logoColor=white">
 </p>
 
-BookOrbit RPC is an unofficial desktop application designed to display your current reading activity from BookOrbit in your Discord Rich Presence.
+BookOrbit RPC is an unofficial desktop application that displays your current reading activity from BookOrbit in Discord Rich Presence. Whether you read on a Kobo, use Apogee on iOS, or read directly through BookOrbit, the application uses reading progress synchronized with your BookOrbit server.
 
-Whether you're reading on your Kobo, using Apogee on iOS, or reading directly through BookOrbit, BookOrbit RPC aims to keep your Discord activity updated using the reading progress synchronized with your BookOrbit server.
-
-The application runs locally on your computer and communicates with your BookOrbit server and Discord desktop client.
-
-> [!IMPORTANT]
-> BookOrbit RPC is currently under development. Some features described in this README are planned and may not yet be available.
+It runs locally alongside your Discord desktop client. No Discord user token, additional metadata API key, or publicly accessible BookOrbit server is required.
 
 ## Features
 
-### Planned Functionality
+- Display your current book, author, whole-number reading percentage and estimated page position when a page count is available.
+- Clickable book titles linking to Hardcover when the book has a Hardcover metadata ID.
+- Optional ISBN-based cover artwork from Open Library, with a BookOrbit logo fallback when a cover cannot be selected.
+- Media-style Discord activity using the Watching activity type.
+- Automatic reading activity detection, inactivity timeout and connection retries.
+- Single-page desktop interface with connection indicators, reading activity and logs.
+- Configurable privacy settings, system tray integration and Windows sign-in startup.
+- Version information and update notifications through GitHub Releases.
+- Command-line interface and Windows Discord IPC compatibility workaround.
 
-- Display your currently reading book in Discord.
-- Display book titles and authors.
-- Display book cover artwork.
-- Display reading progress as a percentage.
-- Support reading progress synchronized through Apogee and Kobo.
-- Automatically detect recent reading activity.
-- Automatically clear Discord activity after a configurable period of inactivity.
-- Support self-hosted BookOrbit instances, including Docker and Unraid installations.
-- Support local and remote BookOrbit servers.
-- Configurable privacy and activity display settings.
-- Automatic server and Discord reconnection.
-- Desktop graphical user interface.
-- System tray integration.
-- Command-line interface for advanced users.
-- Windows, macOS, and Linux support.
+## Screenshots
+
+<div align="center">
+  <img alt="BookOrbit RPC desktop interface" src="images/docs/bookorbit_rpc_gui.png" width="800">
+  <p><strong>Desktop application</strong></p>
+  <img alt="BookOrbit reading activity in Discord Rich Presence" src="images/docs/bookorbit_rpc_reading.png" width="400">
+  <p><strong>Discord Rich Presence</strong></p>
+</div>
 
 ## How It Works
 
-BookOrbit RPC uses your BookOrbit server as the central source of reading activity.
-
 ```text
 Apogee (iOS) ──┐
-               │
-Kobo Reader ───┼──> BookOrbit Server
-               │           │
-Web Reader ────┘           │
-                           ▼
-                    BookOrbit RPC
-                           │
-                           ▼
-                    Discord Client
+Kobo Reader ───┼──> BookOrbit Server ──> BookOrbit RPC ──> Discord
+Web Reader ────┘
 ```
 
-BookOrbit RPC periodically checks your BookOrbit server for recent reading progress and updates your Discord Rich Presence accordingly.
-
-No additional software is required on your Kobo or iOS device beyond your existing BookOrbit-compatible reading setup.
+BookOrbit RPC polls the server every five seconds by default and publishes recent reading activity. Presence is cleared after 300 seconds without a recent synchronized update. Both intervals are configurable.
 
 > [!NOTE]
-> Reading activity depends on how frequently your reading client synchronizes progress with BookOrbit. Updates may not appear in Discord immediately.
+> Updates depend on when your reading device synchronizes with BookOrbit. BookOrbit RPC does not communicate directly with your reading device or detect individual page turns before they are synchronized. Page numbers are estimated from percentage and metadata page count, and may differ from your reader's pagination.
 
 ## Requirements
 
-- A running BookOrbit server.
-- A BookOrbit API key or supported authentication method.
-- The Discord desktop application.
-- Discord [Activity Sharing](https://support.discord.com/hc/en-us/articles/7931156448919-Activity-Sharing-on-Discord-FAQ) enabled.
-- A computer running BookOrbit RPC with access to your BookOrbit server.
+- A running BookOrbit server and a valid BookOrbit API key.
+- A computer that can reach the server, including local Docker or Unraid installations.
+- A running Discord desktop client with [Activity Sharing](https://support.discord.com/hc/en-us/articles/7931156448919-Activity-Sharing-on-Discord-FAQ) enabled.
+- [uv](https://docs.astral.sh/uv/getting-started/installation/) for running from source.
 
-BookOrbit RPC does not require your Discord user token.
-
-Your BookOrbit server does not need to be publicly accessible, provided your computer can communicate with it.
+| Platform | Status |
+| :--- | :--- |
+| Windows | Tested |
+| macOS | Experimental; not yet tested |
+| Linux | Experimental; not yet tested |
 
 ## Installation
 
-### Desktop GUI
+### Releases
 
-Standalone executables are planned for the following platforms:
-
-| Platform | Planned Distribution |
-| :--- | :--- |
-| Windows | Executable / Installer |
-| macOS | Application Bundle |
-| Linux | AppImage |
-
-Prebuilt applications will be distributed through GitHub Releases once the project is ready for its initial release.
+Check [GitHub Releases](https://github.com/Bennobear/bookorbit-rpc/releases) for available downloads. If no packaged build is available for your platform, run from source using the instructions below.
 
 ### Running from Source
 
-During development, BookOrbit RPC can be built and tested using the [uv](https://docs.astral.sh/uv/getting-started/installation/) Python package manager.
-
-Install uv by following its official installation instructions.
-
-Clone your BookOrbit RPC repository and navigate to its directory.
+Install [uv](https://docs.astral.sh/uv/getting-started/installation/) and Git, then run:
 
 ```bash
+git clone https://github.com/Bennobear/bookorbit-rpc.git
 cd bookorbit-rpc
 uv sync --all-extras
+uv run python -m bookorbit_rpc --gui
 ```
 
-The application entry point and standalone build instructions will be finalized as the project develops.
+Alternatively, launch the GUI with `uv run bookorbit-rpc-gui`.
+
+### Getting Started
+
+1. Start Discord and BookOrbit RPC.
+2. Enter your BookOrbit server URL, such as `http://192.168.1.100:3000` or `https://books.example.com`.
+3. Enter your BookOrbit API key.
+4. Choose which reading details to share. Enable Open Library cover lookup if desired.
+5. Save your settings and connect.
+6. Read a book and synchronize progress with BookOrbit.
+
+The Discord application ID is built in; you do not need to register your own Discord application. Disconnect and reconnect after changing active connection settings.
 
 ## Configuration
 
-BookOrbit RPC is intended to support both local and remote BookOrbit installations.
+Most settings can be changed through the desktop interface. The INI file uses a `[DEFAULT]` section.
 
-Example server addresses:
-
-```text
-http://192.168.1.100:8080
-https://books.example.com
-```
-
-Use the actual address and port configured for your BookOrbit installation.
-
-### Authentication
-
-BookOrbit RPC is designed to authenticate using a BookOrbit API key.
-
-Use a dedicated API key with the minimum permissions required to retrieve book metadata and reading progress, where supported.
-
-Never share your API key publicly or include it in GitHub issues, screenshots, or configuration files committed to version control.
-
-### Rich Presence
-
-The following information is intended to be available in your Discord activity:
-
-- Book title
-- Author
-- Book cover
-- Reading progress
-- Reading session duration, where detectable
-- Current reading device, where available
-
-Individual display options are planned to allow users to control which information is shared.
-
-### Book Covers
-
-BookOrbit RPC aims to display cover artwork associated with your currently reading book.
-
-Discord may require externally hosted cover images to be publicly accessible over HTTPS.
-
-For locally hosted BookOrbit servers, optional public book metadata providers, such as [Open Library](https://openlibrary.org/), may be supported as a fallback.
-
-A generic BookOrbit RPC image can be used when cover artwork is unavailable.
-
-You should not expose your private BookOrbit server to the internet solely to display book covers.
-
-### Configuration Options
-
-The following configuration options are proposed. Names, defaults, and availability may change during development.
-
-| Key | Proposed Default | Description |
+| Key | Default | Description |
 | :--- | :--- | :--- |
-| `BOOKORBIT_HOST` | — | BookOrbit server address. |
-| `BOOKORBIT_API_KEY` | — | API key used to authenticate with BookOrbit. |
-| `BOOKORBIT_USERNAME` | — | BookOrbit user whose reading activity is displayed, if required. |
-| `POLLING_RATE` | `30` | Interval in seconds between reading activity checks. |
-| `INACTIVITY_TIMEOUT` | `900` | Time in seconds before clearing inactive reading activity. |
-| `SHOW_BOOK_TITLE` | `true` | Displays the current book title. |
-| `SHOW_AUTHOR` | `true` | Displays the book author. |
-| `SHOW_BOOK_COVER` | `true` | Displays book cover artwork. |
-| `SHOW_READING_PROGRESS` | `true` | Displays reading progress as a percentage. |
-| `SHOW_READING_DEVICE` | `false` | Displays the reading device when available. |
-| `SHOW_ELAPSED_TIME` | `false` | Displays estimated reading session duration. |
-| `SHOW_BOOKORBIT_LOGO` | `true` | Displays a small application logo alongside the cover artwork. |
-| `SHOW_SERVER_NAME` | `false` | Displays the BookOrbit server name, when available. |
-| `SHOW_GENERIC_STATUS` | `false` | Displays a generic reading status without revealing book details. |
-| `USE_OPENLIBRARY` | `false` | Enables Open Library as an optional cover artwork provider. |
-| `LOG_LEVEL` | `INFO` | Console logging verbosity. |
-| `LOG_LEVEL_FILE` | `DEBUG` | File logging verbosity. |
-| `LOG_MAX_BYTES` | `5242880` | Maximum log file size before rotation. |
-| `LOG_MAX_FILES` | `3` | Maximum number of retained log files. |
-| `DISCORD_CLIENT_ID` | — | Discord application client ID used for Rich Presence. |
+| `bookorbit_host` | — | BookOrbit server URL. |
+| `bookorbit_api_key` | — | BookOrbit API key. |
+| `polling_rate` | `5` | Seconds between reading activity checks. |
+| `inactivity_timeout` | `300` | Maximum age of a reading update, in seconds. |
+| `show_book_title` | `true` | Show the book title and available Hardcover link. |
+| `show_author` | `true` | Show the author. |
+| `show_reading_progress` | `true` | Show percentage and estimated pages when available. |
+| `show_book_cover` | `true` | Allow book cover artwork. |
+| `show_generic_status` | `false` | Hide book details and display a generic activity. |
+| `use_openlibrary` | `false` | Allow public ISBN-based cover lookup. |
+| `start_minimized` | `false` | Minimize to tray after connecting successfully. |
+| `close_to_tray` | `true` | Minimize to tray instead of quitting on window close. |
+| `check_updates` | `true` | Check GitHub for newer stable releases at startup. |
+| `log_level` | `INFO` | Console and GUI log level. |
+| `log_level_file` | `DEBUG` | File log level. |
+| `log_max_bytes` | `5242880` | Log rotation size in bytes. |
+| `log_max_files` | `3` | Number of rotated log backups. |
+| `discord_client_id` | Built-in | Advanced Discord application ID override. |
 
-## Supported Reading Clients
+The polling interval must be at least five seconds, and the inactivity timeout must be at least as long as the polling interval. Windows sign-in startup is managed through the current user's registry, not an INI setting.
 
-BookOrbit RPC is designed to work independently of the device used for reading, provided reading progress is synchronized with BookOrbit.
+### Book Covers and Links
 
-| Client | Intended Support |
-| :--- | :--- |
-| BookOrbit Web Reader | Planned |
-| Apogee for iOS | Planned |
-| Kobo via BookOrbit Sync | Planned |
-| Other BookOrbit-compatible clients | Dependent on progress synchronization |
+BookOrbit RPC uses Hardcover IDs already present in BookOrbit metadata to generate book links. A Hardcover API token is not needed. If a valid ID is unavailable, the title is displayed without a link.
 
-BookOrbit RPC does not communicate directly with your reading devices.
+When enabled, Open Library provides public cover URLs using the book's ISBN. Artwork availability and quality depend on the source edition and Discord's rendering. The application uses its own logo when cover selection is disabled or no usable ISBN is available; missing images at the remote provider may still fail to render.
+
+There is no need to expose your private BookOrbit server to the internet to display artwork.
+
+### System Settings
+
+- **Open BookOrbit RPC on Startup:** launch automatically at Windows sign-in.
+- **Start Minimized (If Connected):** hide the window in the tray after both connections succeed.
+- **Close Button Minimizes to Tray:** keep the application running when closing its window; use the tray Quit action to exit.
+
+The Help menu provides manual update checking alongside the automatic startup check.
 
 ## CLI Usage
 
-A command-line interface is planned for users who prefer running BookOrbit RPC without the graphical interface.
-
-The intended command-line options are:
-
-```text
-usage: bookorbit-rpc [-h] [-i PATH] [-l PATH] [-o KEY=VALUE] [--version]
-
-options:
-  -h, --help            Show help and exit
-  -i, --ini-path PATH   Path to configuration file
-  -l, --log-path PATH   Path to log file
-  -o, --override KEY=VALUE
-                        Override a configuration option
-  --version             Show program version and exit
+```bash
+uv run bookorbit-rpc --help
+uv run bookorbit-rpc --version
+uv run bookorbit-rpc -i bookorbit_rpc.ini -o polling_rate=5
 ```
 
-Configuration and log files are intended to use the following platform-specific directories:
+| Option | Description |
+| :--- | :--- |
+| `-h`, `--help` | Show help and exit. |
+| `-i`, `--ini-path` | Use a custom configuration file. |
+| `-l`, `--log-path` | Use a custom log file. |
+| `-o`, `--override` | Override a setting with `KEY=VALUE`; repeat as needed. |
+| `--version` | Show the installed version. |
 
-- Windows: `%AppData%\BookOrbit RPC`
-- macOS: `~/Library/Application Support/BookOrbit RPC`
-- Linux: `~/.config/bookorbit-rpc`
+Set the server URL and API key in a private configuration file before launching CLI mode. The `BOOKORBIT_API_KEY` environment variable can override the configured key. CLI mode still requires a running compatible Discord desktop client.
 
-> [!NOTE]
-> CLI mode still requires a compatible running Discord desktop client. Running without the BookOrbit RPC GUI does not remove this requirement.
+Default configuration and log directories:
 
-## Building from Source
+| Platform | Directory |
+| :--- | :--- |
+| Windows | `%AppData%\BookOrbit RPC` |
+| macOS | `~/Library/Application Support/BookOrbit RPC` |
+| Linux | `$XDG_CONFIG_HOME/bookorbit-rpc` or `~/.config/bookorbit-rpc` |
 
-BookOrbit RPC inherits its Python development and packaging workflow from Jellyfin-RPC.
+## Development
 
-1. Install the [uv](https://docs.astral.sh/uv/getting-started/installation/) package manager.
+```bash
+uv sync --all-extras
+uv run ruff format --check src/ tests/
+uv run ruff check src/
+uv run mypy src/
+uv run python -m unittest discover -s tests -v
+```
 
-2. Clone your BookOrbit RPC repository.
+On Windows, the included PowerShell script runs the quality checks and unit tests:
 
-3. Install project dependencies.
+```powershell
+.\check.ps1
+.\check.ps1 -Fix -Run
+```
 
-   ```bash
-   uv sync --all-extras
-   ```
+The second command applies lint and formatting fixes, checks the code and launches the GUI if all checks pass.
 
-4. Build the standalone executable using PyInstaller, once the packaging configuration has been adapted.
-
-   ```bash
-   uv run --all-extras pyinstaller main.spec
-   ```
-
-Build instructions may change as platform-specific packaging is implemented.
+Packaging uses PyInstaller and an Inno Setup configuration for Windows. Installer and standalone build instructions will be finalized once the packaging workflow has been tested.
 
 ## Troubleshooting
 
-### Discord activity is not displayed
+**Discord activity is not displayed:** Check that Discord is running, Activity Sharing is enabled, both connections succeed, and your BookOrbit API key is valid. Restart the RPC client after changing connection settings.
 
-Make sure that:
+**Progress is not updating:** Confirm that the latest progress is visible in BookOrbit itself. The RPC client can only report synchronized activity, and clears old activity after the configured timeout.
 
-- The Discord desktop application is running.
-- Activity Sharing is enabled in Discord.
-- BookOrbit RPC can connect to your BookOrbit server.
-- Your API key is valid.
-- Your reading progress has recently synchronized with BookOrbit.
+**Cover is missing:** Enable both book covers and Open Library lookup, and check that the book has a valid ISBN. Some editions do not have public cover artwork.
 
-### Reading progress is not updating
+**Title is not clickable:** Check that the book has a Hardcover metadata ID in BookOrbit.
 
-Check whether the latest reading progress is visible directly in BookOrbit.
-
-If BookOrbit has not received updated progress from your reading device, BookOrbit RPC cannot display the updated information.
-
-### Book covers are not displayed
-
-Cover artwork stored on a private server may not be accessible to Discord.
-
-Depending on the available configuration options, a public metadata provider or generic application image may be used instead.
-
-### Reporting Issues
-
-When reporting an issue, include:
-
-- Your operating system.
-- Your BookOrbit version.
-- Your BookOrbit RPC version.
-- The reading client you are using.
-- A description of the problem.
-- Relevant log output, if available.
-
-Remove all API keys, authentication tokens, private server addresses, and other sensitive information before sharing logs.
+When [reporting an issue](https://github.com/Bennobear/bookorbit-rpc/issues), include your operating system, BookOrbit and RPC versions, reading client, reproduction steps and relevant logs. Remove credentials and private server details before sharing.
 
 ## Privacy & Security
 
-BookOrbit RPC is designed to run locally on your computer.
-
-- No Discord user token is required.
-- Authentication with BookOrbit should use the minimum necessary permissions.
-- Reading information displayed through Discord is subject to your Discord activity privacy settings.
-- Optional external cover artwork providers may receive book metadata when enabled.
-- Sensitive configuration information should never be committed to version control.
-
-Users should be able to disable individual Rich Presence fields or use a generic reading status.
+- BookOrbit RPC runs locally and does not require your Discord user token.
+- Use a dedicated BookOrbit API key with the minimum permissions supported by your server.
+- The API key is stored locally in the configuration file unless supplied through the environment. Keep that file private.
+- Reading information published to Discord is subject to your Discord activity privacy settings.
+- Open Library cover lookup uses public ISBN-based URLs. Discord and external artwork providers may receive book identifiers when artwork is enabled.
+- Automatic update checks contact GitHub to retrieve release information.
+- Enable generic activity to hide book details, or disable individual presence fields.
 
 ## Contributing
 
-Contributions, suggestions, bug reports, and feature requests are welcome.
-
-Please review the [Contributing Guidelines](CONTRIBUTING.md) before submitting a pull request.
+Bug reports, suggestions and contributions are welcome. Please read the [Contributing Guidelines](CONTRIBUTING.md) before submitting a pull request, and run the quality checks before submitting changes.
 
 ## Acknowledgements
 
-BookOrbit RPC is derived from [Jellyfin-RPC](https://github.com/kennethsible/jellyfin-rpc), originally developed by [kennethsible](https://github.com/kennethsible) and its contributors.
+BookOrbit RPC is derived from [Jellyfin RPC](https://github.com/kennethsible/jellyfin-rpc), originally developed by [Ken Sible](https://github.com/kennethsible) and its contributors. Its desktop integration and packaging workflow provided the foundation for this project.
 
-Special thanks to:
-
-- The Jellyfin-RPC developers for providing the foundation of this project.
-- The BookOrbit developers for their self-hosted reading platform.
-- The Apogee developers.
-- The open-source community and project contributors.
+Thanks also to the BookOrbit and Apogee developers, Open Library, Hardcover, PyPresence and the wider open-source community.
 
 ## License
 
-BookOrbit RPC is licensed under the [MIT License](LICENSE).
-
-The original Jellyfin-RPC copyright and license notices are retained in accordance with its MIT License.
+BookOrbit RPC is licensed under the [MIT License](LICENSE). The original Jellyfin RPC copyright and license notices are retained in accordance with its MIT License.
 
 ## Disclaimer
 
-BookOrbit RPC is an independent, unofficial community project.
-
-It is not affiliated with, endorsed by, or officially supported by BookOrbit, Discord, Kobo, Apogee, or Jellyfin.
-
-All trademarks and brand names belong to their respective owners.
+BookOrbit RPC is an independent, unofficial community project. It is not affiliated with or endorsed by BookOrbit, Discord, Kobo, Apogee, Hardcover or Open Library. All trademarks belong to their respective owners.
