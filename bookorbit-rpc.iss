@@ -1,3 +1,6 @@
+#ifndef MyAppVersion
+  #define MyAppVersion "0.2.0"
+#endif
 #define MyAppName "BookOrbit RPC"
 #define MyAppPublisher "BookOrbit RPC Contributors"
 #define MyAppExeName "BookOrbit RPC.exe"

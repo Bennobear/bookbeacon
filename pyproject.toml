@@ -1,6 +1,6 @@
 [project]
 name = "bookorbit-rpc"
-version = "0.1.0"
+version = "0.2.0"
 description = "Discord Rich Presence for BookOrbit reading activity"
 readme = "README.md"
 license = { file = "LICENSE" }
@@ -20,6 +20,7 @@ dependencies = [
     "aiohttp>=3.14.5",
     "aiohttp-client-cache>=0.15.0",
     "requests>=2.34.2",
+    "packaging>=24",
     "certifi>=2026.11.20",
     "pycountry>=26.2.16",
     "pypresence>=4.6.2",
@@ -40,6 +41,7 @@ dev = [
 
 [project.scripts]
 bookorbit-rpc = "bookorbit_rpc.main:main"
+bookorbit-rpc-gui = "bookorbit_rpc.app:main"
 
 [tool.ruff]
 line-length = 100

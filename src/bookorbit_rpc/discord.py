@@ -1,13 +1,12 @@
-"""Manage the local Discord Rich Presence connection."""
-
 import asyncio
 import logging
-from .discord_ipc import install_ipc_compatibility
 from contextlib import suppress
 from typing import Any
 
 from pypresence.exceptions import PyPresenceException
 from pypresence.presence import AioPresence
+
+from .discord_ipc import install_ipc_compatibility
 
 logger = logging.getLogger('RPC')
 
@@ -24,8 +23,6 @@ CONNECTION_ERRORS = (
 
 
 class DiscordClient:
-    """Encapsulate Discord connection and presence lifecycle."""
-
     def __init__(self, client_id: str) -> None:
         self._client_id = client_id
         self._rpc: AioPresence | None = None
@@ -36,9 +33,15 @@ class DiscordClient:
         return self._rpc is not None
 
     async def connect(self) -> None:
-        """Establish a Discord connection if necessary."""
-        if self.connected:
-            return
+        if self._rpc is not None:
+            writer = getattr(self._rpc, 'sock_writer', None)
+            reader = getattr(self._rpc, 'sock_reader', None)
+            if not (
+                (writer is not None and writer.is_closing())
+                or (reader is not None and reader.at_eof())
+            ):
+                return
+            await self.close()
 
         install_ipc_compatibility()
 
@@ -61,24 +64,19 @@ class DiscordClient:
     async def publish(
         self,
         payload: dict[str, Any] | None,
-    ) -> None:
-        """Publish or clear the current reading activity."""
+    ) -> bool:
         if payload is None and not self.connected:
-            return
+            return False
 
         await self.connect()
 
         rpc = self._rpc
 
         if rpc is None or payload == self._last:
-            return
+            return False
 
         try:
-            operation = (
-                rpc.clear()
-                if payload is None
-                else rpc.update(**payload)
-            )
+            operation = rpc.clear() if payload is None else rpc.update(**payload)
 
             await asyncio.wait_for(
                 operation,
@@ -90,15 +88,16 @@ class DiscordClient:
             raise
 
         self._last = payload
+        return True
 
     @staticmethod
     def _close_transport(rpc: AioPresence) -> None:
-        """Safely close an initialized or partial connection."""
-        with suppress(*CONNECTION_ERRORS):
-            rpc.close()
+        writer = getattr(rpc, 'sock_writer', None)
+        if writer is not None:
+            with suppress(*CONNECTION_ERRORS):
+                writer.close()
 
     async def close(self) -> None:
-        """Clear presence and release connection resources."""
         rpc = self._rpc
 
         self._rpc = None

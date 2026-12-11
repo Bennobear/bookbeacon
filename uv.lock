@@ -269,12 +269,13 @@ wheels = [
 
 [[package]]
 name = "bookorbit-rpc"
-version = "0.1.0"
+version = "0.2.0"
 source = { editable = "." }
 dependencies = [
     { name = "aiohttp" },
     { name = "aiohttp-client-cache" },
     { name = "certifi" },
+    { name = "packaging" },
     { name = "pycountry" },
     { name = "pypresence" },
     { name = "requests" },
@@ -298,6 +299,7 @@ requires-dist = [
     { name = "aiohttp", specifier = ">=3.14.5" },
     { name = "aiohttp-client-cache", specifier = ">=0.15.0" },
     { name = "certifi", specifier = ">=2026.11.20" },
+    { name = "packaging", specifier = ">=24" },
     { name = "pycountry", specifier = ">=26.2.16" },
     { name = "pyinstaller", marker = "extra == 'gui'", specifier = ">=6.22.3" },
     { name = "pypresence", specifier = ">=4.6.2" },

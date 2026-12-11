@@ -1,22 +1,24 @@
-"""Windows IPC discovery compatibility for PyPresence."""
-
 import logging
 import os
 import re
 import sys
+from collections.abc import Callable
+from typing import cast
 
-import pypresence.baseclient as baseclient
+from pypresence import baseclient
 
 logger = logging.getLogger('RPC')
 
 PIPE_DIRECTORY = '\\\\.\\pipe\\'
 PIPE_PATTERN = re.compile(r'^discord-ipc-(\d+)$')
 
-_original_get_ipc_path = baseclient.get_ipc_path
+_original_get_ipc_path = cast(
+    Callable[[int | None], str | None],
+    getattr(baseclient, 'get_ipc_path'),  # noqa: B009
+)
 
 
 def discover_windows_pipe(pipe: int | None = None) -> str | None:
-    """Discover Discord named pipes without filesystem existence checks."""
     try:
         entries = os.listdir(PIPE_DIRECTORY)
     except OSError:
@@ -46,7 +48,6 @@ def discover_windows_pipe(pipe: int | None = None) -> str | None:
 
 
 def get_ipc_path(pipe: int | None = None) -> str | None:
-    """Use native discovery with a Windows named-pipe fallback."""
     path = _original_get_ipc_path(pipe)
 
     if path is not None:
@@ -64,6 +65,5 @@ def get_ipc_path(pipe: int | None = None) -> str | None:
 
 
 def install_ipc_compatibility() -> None:
-    """Enable the Windows IPC discovery workaround."""
     if sys.platform == 'win32':
-        baseclient.get_ipc_path = get_ipc_path
+        setattr(baseclient, 'get_ipc_path', get_ipc_path)  # noqa: B010
