@@ -12,6 +12,7 @@ import sys
 import threading
 import time
 import uuid
+from collections.abc import Callable
 from configparser import ConfigParser, SectionProxy
 from contextlib import suppress
 from dataclasses import dataclass
@@ -30,6 +31,7 @@ import pycountry
 from aiohttp import ClientSession, WSMsgType
 from aiohttp_client_cache.backends.base import CacheBackend
 from aiohttp_client_cache.session import CachedSession
+from pypresence import baseclient
 from pypresence.exceptions import PyPresenceException
 from pypresence.presence import AioPresence
 from pypresence.types import ActivityType, StatusDisplayType
@@ -800,6 +802,47 @@ def resolve_movie_provider_urls(
     return None, None
 
 
+_original_get_ipc_path = cast(
+    Callable[[int | None], str | None],
+    getattr(baseclient, 'get_ipc_path'),  # noqa: B009
+)
+
+
+def get_ipc_path(pipe: int | None = None) -> str | None:
+    """Fall back to Windows named-pipe enumeration when discovery fails."""
+    try:
+        path = _original_get_ipc_path(pipe)
+    except OSError:
+        if sys.platform != 'win32':
+            raise
+        path = None
+
+    if path is not None or sys.platform != 'win32':
+        return path
+
+    # Named pipes can be accessible even when os.path.exists() returns False.
+    pipe_directory = '\\\\.\\pipe\\'
+    try:
+        entries = os.listdir(pipe_directory)
+    except OSError:
+        return None
+
+    candidates: list[int] = []
+    for entry in entries:
+        match = re.fullmatch(r'discord-ipc-(\d+)', entry)
+        if match is not None:
+            pipe_number = int(match.group(1))
+            if pipe is None or pipe_number == pipe:
+                candidates.append(pipe_number)
+
+    if not candidates:
+        return None
+
+    path = f'{pipe_directory}discord-ipc-{min(candidates)}'
+    logger.debug('Using Windows IPC discovery fallback: %s', path)
+    return path
+
+
 def check_discord_connect(discord_rpc: AioPresence) -> bool:
     reader = getattr(discord_rpc, 'sock_reader', None)
     writer = getattr(discord_rpc, 'sock_writer', None)
@@ -809,6 +852,9 @@ def check_discord_connect(discord_rpc: AioPresence) -> bool:
 
 
 async def await_discord_connect(discord_rpc: AioPresence, polling_rate: int) -> None:
+    if sys.platform == 'win32':
+        setattr(baseclient, 'get_ipc_path', get_ipc_path)  # noqa: B010
+
     initial_attempt = True
     while True:
         try:
