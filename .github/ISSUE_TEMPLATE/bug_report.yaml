@@ -1,66 +1,158 @@
 name: Bug Report
-description: Report an issue or unexpected behavior in BookOrbit RPC.
+description: Report a bug or unexpected behavior in BookOrbit RPC.
 labels: ["bug"]
 body:
   - type: markdown
     attributes:
       value: |
-        Please fill out the details below so we can diagnose and resolve the issue quickly.
+        Thank you for reporting an issue with BookOrbit RPC.
+        Please provide the information below to help reproduce and diagnose the problem.
+
   - type: dropdown
     id: os
     attributes:
       label: Operating System
-      description: What OS are you running BookOrbit RPC on?
+      description: Which operating system are you running BookOrbit RPC on?
       options:
         - Windows
         - macOS
         - Linux
+        - Other
     validations:
       required: true
+
+  - type: input
+    id: os-version
+    attributes:
+      label: Operating System Version
+      placeholder: "e.g., Windows 11 25H2"
+    validations:
+      required: false
+
   - type: input
     id: rpc-version
     attributes:
-      label: RPC Version
-      description: What version of BookOrbit RPC are you using?
-      placeholder: "e.g., 1.14.0"
+      label: BookOrbit RPC Version
+      description: Which version of BookOrbit RPC are you using?
+      placeholder: "e.g., 0.2.0"
     validations:
       required: true
+
   - type: input
     id: server-version
     attributes:
-      label: Server Version
-      description: What version is your BookOrbit server running?
-      placeholder: "e.g., 12.4"
+      label: BookOrbit Server Version
+      description: Which version is your BookOrbit server running?
+      placeholder: "Server version"
     validations:
-      required: true
-  - type: input
-    id: client-info
+      required: false
+
+  - type: dropdown
+    id: server-installation
     attributes:
-      label: Client Information
-      description: Which BookOrbit client are you playing media from?
-      placeholder: "e.g., BookOrbit Media Player / Web"
+      label: BookOrbit Installation
+      options:
+        - Docker
+        - Unraid
+        - Native installation
+        - Other
+        - Unsure
+    validations:
+      required: false
+
+  - type: dropdown
+    id: reading-client
+    attributes:
+      label: Reading Client
+      description: Which client are you using to read your books?
+      options:
+        - BookOrbit Web Reader
+        - Apogee (iOS)
+        - Kobo
+        - Other
+        - Not applicable
     validations:
       required: true
+
+  - type: dropdown
+    id: discord-client
+    attributes:
+      label: Discord Client
+      description: Which Discord desktop client are you using?
+      options:
+        - Discord Stable
+        - Discord PTB
+        - Discord Canary
+        - Third-party Discord client
+        - Other
+        - Unsure
+    validations:
+      required: false
+
+  - type: dropdown
+    id: installation-method
+    attributes:
+      label: BookOrbit RPC Installation Method
+      options:
+        - Standalone application or installer
+        - Running from source
+        - Other
+    validations:
+      required: false
+
   - type: textarea
     id: description
     attributes:
       label: Problem Description
-      description: What happened? What did you expect would happen?
+      description: Describe what happened and what you expected to happen.
     validations:
       required: true
+
+  - type: textarea
+    id: reproduction
+    attributes:
+      label: Steps to Reproduce
+      description: How can we reproduce the issue?
+      placeholder: |
+        1. Open BookOrbit RPC.
+        2. Connect to BookOrbit and Discord.
+        3. Start reading a book.
+        4. Observe the issue.
+    validations:
+      required: false
+
+  - type: textarea
+    id: screenshots
+    attributes:
+      label: Screenshots
+      description: Attach relevant screenshots, if available.
+    validations:
+      required: false
+
   - type: textarea
     id: logs
     attributes:
       label: Debug Logs
       description: |
-        Paste the contents of your log file below.
+        Paste relevant log output below.
 
-        *Please review and redact any sensitive information.*
-
-        Log files default to the following directories:
+        Common log file locations:
         - Windows: `%AppData%\BookOrbit RPC`
         - macOS: `~/Library/Application Support/BookOrbit RPC`
-        - Linux: `~/.config/BookOrbit-rpc`
-      render: shell
+        - Linux: `~/.config/bookorbit-rpc`
+
+        Remove API keys, authentication tokens, private server addresses,
+        and other sensitive information before submitting.
+      render: text
     validations:
       required: false
+
+  - type: checkboxes
+    id: checklist
+    attributes:
+      label: Checklist
+      options:
+        - label: I have checked for existing issues describing the same problem.
+          required: true
+        - label: I have removed sensitive information from my report.
+          required: true

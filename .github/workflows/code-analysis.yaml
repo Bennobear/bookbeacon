@@ -15,7 +15,7 @@ permissions:
 
 jobs:
   quality:
-    name: Lint & Type Check
+    name: Lint, Type Check & Tests
     runs-on: ubuntu-latest
     steps:
       - name: Checkout Repository
@@ -33,6 +33,10 @@ jobs:
         run: uv run --no-sync ruff format --check src/
       - name: Mypy Strict Type Check
         run: uv run --no-sync mypy src/
+      - name: Unit Tests
+        env:
+          QT_QPA_PLATFORM: offscreen
+        run: uv run --no-sync python -m unittest discover -s tests -v
 
   security:
     name: Security Scan

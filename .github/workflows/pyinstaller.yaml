@@ -42,6 +42,15 @@ jobs:
           python-version: "3.14"
       - name: Install Python Dependencies
         run: uv sync --locked --all-extras --no-dev
+      - name: Verify Release Version
+        if: startsWith(github.ref, 'refs/tags/')
+        shell: bash
+        run: |
+          VERSION=$(uv version --short)
+          if [ "$GITHUB_REF_NAME" != "v$VERSION" ]; then
+            echo "Release tag $GITHUB_REF_NAME does not match package version $VERSION"
+            exit 1
+          fi
       - name: Build PyInstaller Executable
         shell: bash
         run: |
@@ -63,7 +72,7 @@ jobs:
           mkdir -p dist/AppDir/usr/lib
           cp images/icons/icon.png dist/AppDir/BookOrbit-rpc.png
           mv "dist/BookOrbit RPC" dist/AppDir/usr/lib/BookOrbit-rpc
-          ln -s ../lib/BookOrbit-rpc/BookOrbit-rpc dist/AppDir/usr/bin/BookOrbit-rpc
+          ln -s ../lib/BookOrbit-rpc/bookorbit-rpc dist/AppDir/usr/bin/BookOrbit-rpc
 
           ARCH_NAME=$(uname -m)
           cp -P /usr/lib/${ARCH_NAME}-linux-gnu/libxcb-cursor.so* dist/AppDir/usr/lib/
@@ -102,7 +111,7 @@ jobs:
           mv squashfs-root appimagetool.AppDir
 
           export ARCH="${ARCH_NAME}"
-          UPDATE_INFO="gh-releases-zsync|kennethsible|BookOrbit-rpc|latest|*${{ matrix.platform }}*.AppImage.zsync"
+          UPDATE_INFO="gh-releases-zsync|Bennobear|bookorbit-rpc|latest|*${{ matrix.platform }}*.AppImage.zsync"
           APPIMAGE_NAME="BookOrbit-rpc-${VERSION}-${{ matrix.platform }}.AppImage"
           ./appimagetool.AppDir/AppRun -u "$UPDATE_INFO" dist/AppDir "$APPIMAGE_NAME"
 
@@ -129,7 +138,9 @@ jobs:
         shell: pwsh
         run: |
           $VERSION = uv version --short
-          iscc "/DMyAppVersion=$VERSION" "/FBookOrbit-rpc-$VERSION-${{ matrix.platform }}" BookOrbit-rpc.iss
+          $ARCH = if ("${{ matrix.platform }}" -eq "windows-arm64") { "arm64" } else { "x64compatible" }
+          iscc "/DMyAppVersion=$VERSION" "/DMyAppArchitectures=$ARCH" "/FBookOrbit-rpc-$VERSION-${{ matrix.platform }}" bookorbit-rpc.iss
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
       - name: Prepare Artifact Name
         shell: bash
         run: |
@@ -147,3 +158,4 @@ jobs:
         with:
           name: ${{ env.ARTIFACT_NAME }}
           path: ${{ env.ARTIFACT_PATH }}
+          if-no-files-found: error
