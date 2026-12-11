@@ -2,7 +2,7 @@
 import os
 import platform
 
-from PyInstaller.utils.hooks import collect_data_files
+from PyInstaller.utils.hooks import collect_data_files, copy_metadata
 
 match platform.system():
     case 'Windows':
@@ -25,6 +25,7 @@ a = Analysis(
         ('images/icons', 'images/icons'),
         *collect_data_files('certifi'),
         *collect_data_files('language_data'),
+        *copy_metadata('bookorbit-rpc'),
     ],
     hiddenimports=[],
     hookspath=[],
@@ -76,9 +77,5 @@ if platform.system() == 'Darwin':
         info_plist={
             'CFBundleName': 'BookOrbit RPC',
             'CFBundleDisplayName': 'BookOrbit RPC',
-            'NSAppleEventsUsageDescription': (
-                'BookOrbit RPC requires permission for '
-                '"System Events" to run at startup.'
-            ),
         },
     )

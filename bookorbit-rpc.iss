@@ -1,6 +1,9 @@
 #ifndef MyAppVersion
   #define MyAppVersion "0.2.0"
 #endif
+#ifndef MyAppArchitectures
+  #define MyAppArchitectures "x64compatible"
+#endif
 #define MyAppName "BookOrbit RPC"
 #define MyAppPublisher "BookOrbit RPC Contributors"
 #define MyAppExeName "BookOrbit RPC.exe"
@@ -12,7 +15,8 @@ AppVersion={#MyAppVersion}
 AppPublisher={#MyAppPublisher}
 DefaultDirName={autopf}\{#MyAppName}
 PrivilegesRequired=lowest
-ArchitecturesInstallIn64BitMode=x64compatible arm64
+ArchitecturesAllowed={#MyAppArchitectures}
+ArchitecturesInstallIn64BitMode={#MyAppArchitectures}
 DefaultGroupName={#MyAppName}
 DisableProgramGroupPage=yes
 OutputDir=dist\installer
