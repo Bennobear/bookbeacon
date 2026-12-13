@@ -25,6 +25,34 @@ class Status:
     message: str = 'Disconnected'
 
 
+@dataclass
+class ReadingSession:
+    book_id: int | None = None
+    started_at: int | None = None
+    last_update: datetime | None = None
+
+    def update(self, activity: ReadingActivity | None, now: datetime, timeout: int) -> int | None:
+        if activity is None:
+            self.book_id = None
+            self.started_at = None
+            self.last_update = None
+            return None
+
+        if (
+            self.started_at is None
+            or self.book_id != activity.book_id
+            or (
+                self.last_update is not None
+                and (activity.updated_at - self.last_update).total_seconds() >= timeout
+            )
+        ):
+            self.started_at = int(now.timestamp() * 1000)
+
+        self.book_id = activity.book_id
+        self.last_update = activity.updated_at
+        return self.started_at
+
+
 def reading_payload(activity: ReadingActivity, settings: Settings) -> dict[str, Any]:
     payload = presence_payload(activity, settings)
     if (
@@ -43,6 +71,7 @@ def reading_payload(activity: ReadingActivity, settings: Settings) -> dict[str, 
 async def monitor(settings: Settings, on_status: Callable[[Status], None] | None = None) -> None:
     discord = DiscordClient(settings.client_id)
     previous: Status | None = None
+    reading_session = ReadingSession()
 
     def report(status: Status) -> None:
         nonlocal previous
@@ -66,8 +95,10 @@ async def monitor(settings: Settings, on_status: Callable[[Status], None] | None
                         authenticated = True
                         logger.info('Connected to BookOrbit')
                     activities = await asyncio.wait_for(bookorbit.reading_activities(), 60)
-                    activity = select_recent(
-                        activities, datetime.now(UTC), settings.inactivity_timeout
+                    now = datetime.now(UTC)
+                    activity = select_recent(activities, now, settings.inactivity_timeout)
+                    session_start = reading_session.update(
+                        activity, now, settings.inactivity_timeout
                     )
                     if (
                         activity
@@ -75,10 +106,11 @@ async def monitor(settings: Settings, on_status: Callable[[Status], None] | None
                         and (settings.show_book_title or settings.show_reading_progress)
                     ):
                         activity = await bookorbit.enrich_activity(activity)
+                    payload = reading_payload(activity, settings) if activity else None
+                    if payload is not None and session_start is not None:
+                        payload['start'] = session_start
                     await discord.connect()
-                    changed = await discord.publish(
-                        reading_payload(activity, settings) if activity else None
-                    )
+                    changed = await discord.publish(payload)
                     if changed and activity:
                         logger.info('Reading presence updated')
                     report(
