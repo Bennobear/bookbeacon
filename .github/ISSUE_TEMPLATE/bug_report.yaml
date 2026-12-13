@@ -34,7 +34,7 @@ body:
     attributes:
       label: BookOrbit RPC Version
       description: Which version of BookOrbit RPC are you using?
-      placeholder: "e.g., 0.2.1"
+      placeholder: "e.g., 0.2.2"
     validations:
       required: true
 
