@@ -18,15 +18,11 @@ It runs locally alongside your Discord desktop client. No Discord user token, ad
 
 ## Features
 
-- Display your current book, author, whole-number reading percentage and estimated page position when a page count is available.
-- Clickable book titles linking to Hardcover when the book has a Hardcover metadata ID.
-- Optional ISBN-based cover artwork from Open Library, with a BookOrbit logo fallback when a cover cannot be selected.
-- Media-style Discord activity using the Watching activity type.
+- Display book titles, authors, cover artwork and reading progress, including estimated page numbers when available.
+- Clickable book titles linking to Hardcover when available.
 - Automatic reading activity detection, inactivity timeout and connection retries.
-- Single-page desktop interface with connection indicators, reading activity and logs.
-- Configurable privacy settings, system tray integration and Windows sign-in startup.
-- Version information and update notifications through GitHub Releases.
-- Command-line interface and Windows Discord IPC compatibility workaround.
+- Configurable privacy settings, system tray integration and Windows startup.
+- Automatic update checks.
 
 ## Screenshots
 
@@ -91,7 +87,7 @@ Alternatively, launch the GUI with `uv run bookorbit-rpc-gui`.
 5. Save your settings and connect.
 6. Read a book and synchronize progress with BookOrbit.
 
-The Discord application ID is built in; you do not need to register your own Discord application. Disconnect and reconnect after changing active connection settings.
+Disconnect and reconnect after changing active connection settings.
 
 ## Configuration
 
@@ -116,7 +112,6 @@ Most settings can be changed through the desktop interface. The INI file uses a 
 | `log_level_file` | `DEBUG` | File log level. |
 | `log_max_bytes` | `5242880` | Log rotation size in bytes. |
 | `log_max_files` | `3` | Number of rotated log backups. |
-| `discord_client_id` | Built-in | Advanced Discord application ID override. |
 
 The polling interval must be at least five seconds, and the inactivity timeout must be at least as long as the polling interval. Windows sign-in startup is managed through the current user's registry, not an INI setting.
 
