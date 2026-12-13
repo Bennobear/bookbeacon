@@ -21,8 +21,9 @@ def startup_command() -> str:
 
 
 def get_startup_status() -> bool:
-    if not startup_supported():
+    if sys.platform != 'win32':
         return False
+
     import winreg
 
     try:
@@ -34,8 +35,9 @@ def get_startup_status() -> bool:
 
 
 def set_startup_status(enabled: bool) -> None:
-    if not startup_supported():
+    if sys.platform != 'win32':
         return
+
     import winreg
 
     if enabled:
