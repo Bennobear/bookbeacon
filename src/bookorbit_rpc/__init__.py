@@ -4,7 +4,7 @@ from typing import Any
 try:
     __version__ = version('bookorbit-rpc')
 except PackageNotFoundError:
-    __version__ = '0.2.0'
+    __version__ = '0.2.1'
 
 
 def start_discord_rpc(*args: Any, **kwargs: Any) -> None:

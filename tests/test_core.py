@@ -37,15 +37,17 @@ class CoreTests(unittest.TestCase):
             self.assertEqual(settings.client_id, CLIENT_ID)
             self.assertEqual(settings.polling_rate, 5)
 
+    @patch('bookorbit_rpc.updates.__version__', '1.2.3')
     @patch('bookorbit_rpc.updates.requests.get')
     def test_release(self, get):
         response = Mock(status_code=200)
         get.return_value = response
         for tag, expected in [
-            ('v0.10.0', '0.10.0'),
-            ('v0.2.0', None),
-            ('v0.1.0', None),
-            ('v1.0.0rc1', None),
+            ('v1.10.0', '1.10.0'),
+            ('v1.2.4', '1.2.4'),
+            ('v1.2.3', None),
+            ('v1.2.2', None),
+            ('v2.0.0rc1', None),
         ]:
             response.json.return_value = {'tag_name': tag}
             release = latest_release()

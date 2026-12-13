@@ -1,6 +1,6 @@
 [project]
 name = "bookorbit-rpc"
-version = "0.2.0"
+version = "0.2.1"
 description = "Discord Rich Presence for BookOrbit reading activity"
 readme = "README.md"
 license = { file = "LICENSE" }
