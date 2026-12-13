@@ -1,14 +1,114 @@
-name: Homebrew Cask (Disabled)
+name: Homebrew Cask
 
 on:
+  release:
+    types: [published]
   workflow_dispatch:
 
-permissions: {}
+permissions:
+  contents: read
+
+concurrency:
+  group: homebrew-cask
+  cancel-in-progress: false
 
 jobs:
-  disabled:
-    if: ${{ false }}
-    runs-on: macos-latest
+  publish:
+    if: github.event_name == 'workflow_dispatch' || github.event.release.prerelease == false
+    runs-on: ubuntu-latest
+
     steps:
-      - name: Homebrew distribution is not configured
-        run: echo "BookOrbit RPC does not have a Homebrew tap yet."
+      - name: Checkout Homebrew Tap
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: Bennobear/homebrew-tap
+          token: ${{ secrets.HOMEBREW_TAP_TOKEN }}
+          ref: main
+
+      - name: Get Latest Stable Release
+        id: release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+
+          tag=$(gh release view \
+            --repo "$GITHUB_REPOSITORY" \
+            --json tagName \
+            --jq '.tagName')
+
+          version="${tag#v}"
+
+          if [[ ! "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo "Invalid release version: $version"
+            exit 1
+          fi
+
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+
+      - name: Download macOS Packages
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ steps.release.outputs.tag }}
+        run: |
+          mkdir -p "$RUNNER_TEMP/packages"
+
+          gh release download "$TAG" \
+            --repo "$GITHUB_REPOSITORY" \
+            --pattern "*-macos-amd64.dmg" \
+            --pattern "*-macos-arm64.dmg" \
+            --dir "$RUNNER_TEMP/packages"
+
+      - name: Generate Homebrew Cask
+        env:
+          VERSION: ${{ steps.release.outputs.version }}
+        run: |
+          set -euo pipefail
+
+          intel_sha=$(sha256sum \
+            "$RUNNER_TEMP/packages/BookOrbit-rpc-${VERSION}-macos-amd64.dmg" \
+            | cut -d ' ' -f 1)
+
+          arm_sha=$(sha256sum \
+            "$RUNNER_TEMP/packages/BookOrbit-rpc-${VERSION}-macos-arm64.dmg" \
+            | cut -d ' ' -f 1)
+
+          test "${#intel_sha}" -eq 64
+          test "${#arm_sha}" -eq 64
+
+          mkdir -p Casks
+
+          cat > Casks/bookorbit-rpc.rb <<EOF
+          cask "bookorbit-rpc" do
+            arch arm: "arm64", intel: "amd64"
+
+            version "${VERSION}"
+            sha256 arm:   "${arm_sha}",
+                   intel: "${intel_sha}"
+
+            url "https://github.com/Bennobear/bookorbit-rpc/releases/download/v#{version}/BookOrbit-rpc-#{version}-macos-#{arch}.dmg"
+            name "BookOrbit RPC"
+            desc "Discord Rich Presence for BookOrbit"
+            homepage "https://github.com/Bennobear/bookorbit-rpc"
+
+            app "BookOrbit RPC.app"
+          end
+          EOF
+
+      - name: Publish Homebrew Cask
+        env:
+          VERSION: ${{ steps.release.outputs.version }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+
+          git add Casks/bookorbit-rpc.rb
+
+          if git diff --cached --quiet; then
+            echo "Homebrew Cask is already up to date."
+            exit 0
+          fi
+
+          git commit -m "chore: update BookOrbit RPC to v${VERSION}"
+          git push origin main
