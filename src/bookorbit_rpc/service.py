@@ -1,12 +1,14 @@
 import asyncio
 import logging
 import re
+import ssl
 from collections.abc import Callable
 from dataclasses import dataclass
 from datetime import UTC, datetime
 from typing import Any
 
 import aiohttp
+import certifi
 
 from .bookorbit import BookOrbitClient, BookOrbitError
 from .config import Settings
@@ -106,8 +108,15 @@ async def monitor(settings: Settings, on_status: Callable[[Status], None] | None
     discord_retry = RetryBackoff(settings.polling_rate)
     activity: ReadingActivity | None = None
     loop = asyncio.get_running_loop()
+
+    ssl_context = ssl.create_default_context()
+    ssl_context.load_verify_locations(cafile=certifi.where())
+
     try:
-        async with aiohttp.ClientSession(timeout=aiohttp.ClientTimeout(total=10)) as session:
+        async with aiohttp.ClientSession(
+            timeout=aiohttp.ClientTimeout(total=10),
+            connector=aiohttp.TCPConnector(ssl=ssl_context),
+        ) as session:
             bookorbit = BookOrbitClient(session, settings)
             while True:
                 started = loop.time()
