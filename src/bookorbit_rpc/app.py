@@ -7,6 +7,7 @@ from urllib.error import URLError
 
 from PySide6.QtCore import Qt, QThread, QTimer, QUrl, Signal
 from PySide6.QtGui import QCloseEvent, QDesktopServices, QIcon
+from PySide6.QtNetwork import QLocalServer, QLocalSocket
 from PySide6.QtWidgets import (
     QApplication,
     QCheckBox,
@@ -31,6 +32,7 @@ from PySide6.QtWidgets import (
 
 from . import __version__
 from .config import DEFAULTS, Settings, get_default_paths, load_config, save_config
+from .instance import AlreadyRunningError, InstanceLock, activation_name
 from .service import Status
 from .startup import get_startup_status, set_startup_status, startup_supported
 from .updates import PROJECT_URL, RELEASES_URL, latest_release
@@ -533,13 +535,38 @@ class RPCWindow(QMainWindow):
             self._quit()
 
 
-def main() -> None:
-    startup_launch = '--startup' in sys.argv[1:]
-    app = QApplication([arg for arg in sys.argv if arg != '--startup'])
-    app.setApplicationName('BookOrbit RPC')
-    app.setApplicationVersion(__version__)
-    app.setQuitOnLastWindowClosed(False)
+def _activate_existing() -> bool:
+    # The first instance may still be constructing its window/listener.
+    for _ in range(5):
+        socket = QLocalSocket()
+        socket.connectToServer(activation_name())
+        if socket.waitForConnected(200):
+            socket.disconnectFromServer()
+            return True
+        QThread.msleep(100)
+    return False
+
+
+def _run_window(app: QApplication, startup_launch: bool) -> int:
+    server = QLocalServer()
+    server.setSocketOptions(QLocalServer.SocketOption.UserAccessOption)
+    name = activation_name()
+    # Only the OS lock owner may remove an old socket left by a crash.
+    QLocalServer.removeServer(name)
+    if not server.listen(name):
+        logging.getLogger('RPC').warning('Could not create window activation listener')
     window = RPCWindow()
+
+    def activate() -> None:
+        while server.hasPendingConnections():
+            socket = server.nextPendingConnection()
+            if socket is not None:
+                socket.close()
+                socket.deleteLater()
+            if not window.quitting:
+                window._show_window()
+
+    server.newConnection.connect(activate)
     window.show()
     if window.config['bookorbit_host'] and (
         window.config['bookorbit_api_key'] or os.getenv('BOOKORBIT_API_KEY')
@@ -550,7 +577,29 @@ def main() -> None:
             and window.tray.isVisible()
         )
         window._toggle()
-    sys.exit(app.exec())
+    try:
+        return app.exec()
+    finally:
+        server.close()
+
+
+def main() -> None:
+    startup_launch = '--startup' in sys.argv[1:]
+    app = QApplication([arg for arg in sys.argv if arg != '--startup'])
+    app.setApplicationName('BookOrbit RPC')
+    app.setApplicationVersion(__version__)
+    app.setQuitOnLastWindowClosed(False)
+    try:
+        with InstanceLock():
+            result = _run_window(app, startup_launch)
+    except AlreadyRunningError:
+        if not startup_launch and not _activate_existing():
+            QMessageBox.information(None, 'BookOrbit RPC', 'BookOrbit RPC is already running.')
+        return
+    except OSError as exc:
+        QMessageBox.warning(None, 'BookOrbit RPC', str(exc))
+        return
+    sys.exit(result)
 
 
 if __name__ == '__main__':

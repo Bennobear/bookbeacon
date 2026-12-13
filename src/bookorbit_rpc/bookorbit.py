@@ -18,6 +18,7 @@ class BookOrbitError(RuntimeError):
 
 class BookOrbitClient:
     def __init__(self, session: aiohttp.ClientSession, settings: Settings) -> None:
+        self._settings = settings
         self._session = session
         self._base = settings.host + '/api/v1'
         self._metadata_cache: dict[int, tuple[float, str | None, int | None]] = {}
@@ -45,7 +46,10 @@ class BookOrbitClient:
             raise BookOrbitError('Unexpected authentication response')
 
     async def enrich_activity(self, activity: ReadingActivity) -> ReadingActivity:
-        if activity.book_url and activity.page_count:
+        if self._settings.show_generic_status or not (
+            (self._settings.show_book_title and not activity.book_url)
+            or (self._settings.show_reading_progress and not activity.page_count)
+        ):
             return activity
         now = monotonic()
         cached = self._metadata_cache.get(activity.book_id)
@@ -56,6 +60,9 @@ class BookOrbitClient:
             except BookOrbitError as exc:
                 logger.debug('Optional book metadata unavailable: %s', exc)
                 url, pages = None, None
+                # Retry transient detail failures sooner than absent metadata.
+                self._metadata_cache[activity.book_id] = (now + 30, url, pages)
+                return activity
             cached = (now + 300, url, pages)
             self._metadata_cache[activity.book_id] = cached
         return replace(

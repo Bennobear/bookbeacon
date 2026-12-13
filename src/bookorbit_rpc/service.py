@@ -53,6 +53,25 @@ class ReadingSession:
         return self.started_at
 
 
+@dataclass
+class RetryBackoff:
+    interval: float
+    failures: int = 0
+    next_attempt: float = 0
+
+    def ready(self, now: float) -> bool:
+        return now >= self.next_attempt
+
+    def failed(self, now: float) -> None:
+        delay = max(self.interval, min(60, self.interval * 2 ** min(self.failures, 6)))
+        self.failures += 1
+        self.next_attempt = now + delay
+
+    def reset(self) -> None:
+        self.failures = 0
+        self.next_attempt = 0
+
+
 def reading_payload(activity: ReadingActivity, settings: Settings) -> dict[str, Any]:
     payload = presence_payload(activity, settings)
     if (
@@ -83,56 +102,70 @@ async def monitor(settings: Settings, on_status: Callable[[Status], None] | None
             previous = status
 
     authenticated = False
-    activity = None
+    server_retry = RetryBackoff(settings.polling_rate)
+    discord_retry = RetryBackoff(settings.polling_rate)
+    activity: ReadingActivity | None = None
+    loop = asyncio.get_running_loop()
     try:
         async with aiohttp.ClientSession(timeout=aiohttp.ClientTimeout(total=10)) as session:
             bookorbit = BookOrbitClient(session, settings)
             while True:
-                started = asyncio.get_running_loop().time()
-                try:
-                    if not authenticated:
-                        await bookorbit.authenticate()
-                        authenticated = True
-                        logger.info('Connected to BookOrbit')
-                    activities = await asyncio.wait_for(bookorbit.reading_activities(), 60)
-                    now = datetime.now(UTC)
-                    activity = select_recent(activities, now, settings.inactivity_timeout)
-                    session_start = reading_session.update(
-                        activity, now, settings.inactivity_timeout
-                    )
-                    if (
-                        activity
-                        and not settings.show_generic_status
-                        and (settings.show_book_title or settings.show_reading_progress)
-                    ):
-                        activity = await bookorbit.enrich_activity(activity)
+                started = loop.time()
+                if server_retry.ready(started):
+                    try:
+                        if not authenticated:
+                            await bookorbit.authenticate()
+                            authenticated = True
+                            logger.info('Connected to BookOrbit')
+                        activities = await asyncio.wait_for(bookorbit.reading_activities(), 60)
+                        now = datetime.now(UTC)
+                        activity = select_recent(activities, now, settings.inactivity_timeout)
+                        reading_session.update(activity, now, settings.inactivity_timeout)
+                        if activity:
+                            activity = await bookorbit.enrich_activity(activity)
+                        server_retry.reset()
+                    except (BookOrbitError, TimeoutError) as exc:
+                        logger.warning('BookOrbit unavailable: %s', str(exc) or type(exc).__name__)
+                        authenticated = False
+                        activity = None
+                        server_retry.failed(loop.time())
+                        # Keep the session timestamp, but never advertise stale activity.
+                        await discord.close()
+                if authenticated:
                     payload = reading_payload(activity, settings) if activity else None
-                    if payload is not None and session_start is not None:
-                        payload['start'] = session_start
-                    await discord.connect()
-                    changed = await discord.publish(payload)
-                    if changed and activity:
-                        logger.info('Reading presence updated')
+                    if payload is not None and reading_session.started_at is not None:
+                        payload['start'] = reading_session.started_at
+                    if discord_retry.ready(loop.time()):
+                        try:
+                            await discord.connect()
+                            changed = await discord.publish(payload)
+                            discord_retry.reset()
+                            if changed and activity:
+                                logger.info('Reading presence updated')
+                        except CONNECTION_ERRORS as exc:
+                            logger.debug('Connection interrupted (%s)', type(exc).__name__)
+                            await discord.close()
+                            discord_retry.failed(loop.time())
                     report(
                         Status(
                             True,
-                            True,
+                            discord.connected,
                             activity,
-                            'Reading' if activity else 'Waiting for reading activity',
+                            ('Reading' if activity else 'Waiting for reading activity')
+                            if discord.connected
+                            else 'Waiting for Discord',
                         )
                     )
-                except BookOrbitError as exc:
-                    logger.warning('%s', exc)
-                    authenticated = False
-                    activity = None
-                    await discord.close()
+                else:
+                    now = datetime.now(UTC)
+                    if (
+                        reading_session.last_update is not None
+                        and (now - reading_session.last_update).total_seconds()
+                        >= settings.inactivity_timeout
+                    ):
+                        reading_session.update(None, now, settings.inactivity_timeout)
                     report(Status(message='Waiting for BookOrbit'))
-                except CONNECTION_ERRORS as exc:
-                    logger.debug('Connection interrupted (%s)', type(exc).__name__)
-                    await discord.close()
-                    report(Status(authenticated, False, activity, 'Waiting for Discord'))
-                elapsed = asyncio.get_running_loop().time() - started
-                await asyncio.sleep(max(0.1, settings.polling_rate - elapsed))
+                await asyncio.sleep(max(0.1, settings.polling_rate - (loop.time() - started)))
     finally:
         await discord.close()
         report(Status())

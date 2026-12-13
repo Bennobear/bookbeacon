@@ -10,6 +10,7 @@ from queue import Queue
 
 from . import __version__
 from .config import Settings, get_default_paths, load_config
+from .instance import AlreadyRunningError, InstanceLock
 from .service import Status, monitor
 
 
@@ -87,8 +88,9 @@ def main() -> None:
     parser.add_argument('--version', action='version', version=__version__)
     args = parser.parse_args()
     try:
-        start_discord_rpc(args.ini_path, args.log_path, overrides=args.override)
-    except (ValueError, OSError) as exc:
+        with InstanceLock():
+            start_discord_rpc(args.ini_path, args.log_path, overrides=args.override)
+    except (AlreadyRunningError, ValueError, OSError) as exc:
         parser.error(str(exc))
     except KeyboardInterrupt:
         pass

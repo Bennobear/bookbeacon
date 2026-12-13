@@ -19,6 +19,7 @@ CONNECTION_ERRORS = (
     RuntimeError,
     TimeoutError,
     AssertionError,
+    KeyError,
 )
 
 

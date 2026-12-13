@@ -19,6 +19,7 @@ class ReadingActivity:
     isbn: str = ''
     book_url: str | None = None
     page_count: int | None = None
+    page_number: int | None = None
 
 
 def hardcover_url(identifier: object) -> str | None:
@@ -49,6 +50,18 @@ def parse_activity(book: dict[str, Any], progress: dict[str, Any]) -> ReadingAct
             return None
         authors = ', '.join(a for a in book.get('authors', []) if isinstance(a, str))
         url, pages = book_metadata(book)
+        # Only fixed-layout files have stable physical page positions. EPUB
+        # positions may use a reader-specific pagination unrelated to metadata.
+        files = book.get('files')
+        page = progress.get('pageNumber')
+        fixed_layout = isinstance(files, list) and any(
+            isinstance(file, dict)
+            and file.get('id') == progress.get('fileId')
+            and progress.get('fileId') is not None
+            and file.get('format') in ('pdf', 'cbz', 'cbr')
+            for file in files
+        )
+        page_number = page if fixed_layout and type(page) is int and page > 0 else None
         return ReadingActivity(
             int(book['id']),
             book.get('title') or 'Unknown book',
@@ -58,6 +71,7 @@ def parse_activity(book: dict[str, Any], progress: dict[str, Any]) -> ReadingAct
             str(book.get('isbn13') or book.get('isbn10') or ''),
             url,
             pages,
+            page_number,
         )
     except (KeyError, TypeError, ValueError, OverflowError):
         return None
@@ -96,6 +110,14 @@ def presence_payload(activity: ReadingActivity, settings: Settings) -> dict[str,
                 activity.page_count,
                 max(1, round(activity.page_count * activity.percentage / 100)),
             )
+            # A reported page must fit the edition and roughly agree with progress.
+            if (
+                activity.page_number is not None
+                and 1 <= activity.page_number <= activity.page_count
+                and abs(activity.page_number - activity.page_count * activity.percentage / 100)
+                <= max(1, activity.page_count * 0.02)
+            ):
+                page = activity.page_number
             progress = f'{page}/{activity.page_count} pages ({progress})'
         state.append(progress)
 
