@@ -13,17 +13,16 @@ def startup_supported() -> bool:
 def startup_command() -> str:
     executable = Path(sys.executable)
     if getattr(sys, 'frozen', False):
-        return subprocess.list2cmdline([str(executable)])
+        return subprocess.list2cmdline([str(executable), '--startup'])
     pythonw = executable.with_name('pythonw.exe')
     if pythonw.is_file():
         executable = pythonw
-    return subprocess.list2cmdline([str(executable), '-m', 'bookorbit_rpc', '--gui'])
+    return subprocess.list2cmdline([str(executable), '-m', 'bookorbit_rpc', '--gui', '--startup'])
 
 
 def get_startup_status() -> bool:
     if sys.platform != 'win32':
         return False
-
     import winreg
 
     try:
@@ -37,7 +36,6 @@ def get_startup_status() -> bool:
 def set_startup_status(enabled: bool) -> None:
     if sys.platform != 'win32':
         return
-
     import winreg
 
     if enabled:

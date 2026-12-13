@@ -265,7 +265,12 @@ class RPCWindow(QMainWindow):
             self.startup_check.setToolTip('Automatic startup is currently supported on Windows.')
         self.startup_check.toggled.connect(self._startup_changed)
         application_layout.addWidget(self.startup_check)
-        self._check(application_layout, 'start_minimized', 'Start Minimized (If Connected)')
+        self._check(
+            application_layout,
+            'start_minimized',
+            'Start Minimized (If Connected)',
+            'Only minimize automatically when launched at Windows sign-in.',
+        )
         self._check(application_layout, 'close_to_tray', 'Close Button Minimizes to Tray')
         right.addWidget(application)
         right.addWidget(timing)
@@ -529,7 +534,8 @@ class RPCWindow(QMainWindow):
 
 
 def main() -> None:
-    app = QApplication(sys.argv)
+    startup_launch = '--startup' in sys.argv[1:]
+    app = QApplication([arg for arg in sys.argv if arg != '--startup'])
     app.setApplicationName('BookOrbit RPC')
     app.setApplicationVersion(__version__)
     app.setQuitOnLastWindowClosed(False)
@@ -539,7 +545,9 @@ def main() -> None:
         window.config['bookorbit_api_key'] or os.getenv('BOOKORBIT_API_KEY')
     ):
         window.minimize_on_connect = (
-            window.config.getboolean('start_minimized', fallback=False) and window.tray.isVisible()
+            startup_launch
+            and window.config.getboolean('start_minimized', fallback=False)
+            and window.tray.isVisible()
         )
         window._toggle()
     sys.exit(app.exec())
