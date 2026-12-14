@@ -12,15 +12,15 @@
   <img alt="Python 3.12+" src="https://img.shields.io/badge/Python-3.12%2B-3776AB?logo=python&logoColor=white">
 </p>
 
-BookOrbit RPC is an unofficial desktop application that displays your current reading activity from BookOrbit in Discord Rich Presence. Whether you read on a Kobo, use Apogee on iOS, or read directly through BookOrbit, the application uses reading progress synchronized with your BookOrbit server.
+BookOrbit RPC is an unofficial desktop application that displays your current reading activity from BookOrbit in Discord Rich Presence. The application uses reading progress synchronized with your BookOrbit server, whether you read through the web reader, Apogee on iOS or another compatible reading client.
 
 It runs locally alongside your Discord desktop client. No Discord user token, additional metadata API key, or publicly accessible BookOrbit server is required.
 
 ## Features
 
-- Display book titles, authors, cover artwork and reading progress, including estimated page numbers when available.
+- Display book titles, authors, cover artwork and reading progress, including actual page numbers when available for compatible fixed-layout formats, or estimated page numbers.
 - Clickable book titles linking to Hardcover when available.
-- Automatic reading activity detection, inactivity timeout and connection retries.
+- Automatic reading activity detection, reading session timer, inactivity timeout and connection retries.
 - Configurable privacy settings, system tray integration and Windows startup.
 - Automatic update checks.
 
@@ -37,14 +37,16 @@ It runs locally alongside your Discord desktop client. No Discord user token, ad
 
 ```text
 Apogee (iOS) ──┐
-Kobo Reader ───┼──> BookOrbit Server ──> BookOrbit RPC ──> Discord
+Kobo Reader* ──┼──> BookOrbit Server ──> BookOrbit RPC ──> Discord
 Web Reader ────┘
 ```
+
+*Dedicated e-reader synchronization frequency has not yet been verified.
 
 BookOrbit RPC polls the server every five seconds by default and publishes recent reading activity. Presence is cleared after 300 seconds without a recent synchronized update. Both intervals are configurable.
 
 > [!NOTE]
-> Updates depend on when your reading device synchronizes with BookOrbit. BookOrbit RPC does not communicate directly with your reading device or detect individual page turns before they are synchronized. Page numbers are estimated from percentage and metadata page count, and may differ from your reader's pagination.
+> Updates depend on when your reading device synchronizes with BookOrbit. BookOrbit RPC does not communicate directly with your reading device or detect individual page turns before they are synchronized. Synchronization frequency on dedicated e-readers such as Kobo has not yet been verified. If your device synchronizes less frequently than the inactivity timeout, presence may disappear while you are still reading. For compatible fixed-layout formats, actual page numbers are used when available; otherwise, page numbers are estimated from percentage and metadata page count and may differ from your reader's pagination.
 
 ## Requirements
 
@@ -56,14 +58,39 @@ BookOrbit RPC polls the server every five seconds by default and publishes recen
 | Platform | Status |
 | :--- | :--- |
 | Windows | Tested |
-| macOS | Experimental; not yet tested |
-| Linux | Experimental; not yet tested |
+| macOS | Tested |
+| Linux | Tested |
 
 ## Installation
 
 ### Releases
 
-Check [GitHub Releases](https://github.com/Bennobear/bookorbit-rpc/releases) for available downloads. If no packaged build is available for your platform, run from source using the instructions below.
+Download the latest version from [GitHub Releases](https://github.com/Bennobear/bookorbit-rpc/releases/latest).
+
+| Platform | Architectures | Package |
+| :--- | :--- | :--- |
+| Windows | x64, ARM64 | Installer (.exe) |
+| macOS | Intel, Apple Silicon | Disk image (.dmg) |
+| Linux | x64, x64 Legacy, ARM64 | AppImage |
+
+Not every architecture-specific build has been tested.
+
+### Homebrew (macOS)
+
+Install BookOrbit RPC using [Homebrew](https://brew.sh/):
+
+```bash
+brew install --cask bennobear/tap/bookorbit-rpc
+```
+
+To upgrade:
+
+```bash
+brew update
+brew upgrade --cask bookorbit-rpc
+```
+
+The [Homebrew tap](https://github.com/Bennobear/homebrew-tap) is automatically updated when a new stable release is published.
 
 ### Running from Source
 
@@ -101,11 +128,11 @@ Most settings can be changed through the desktop interface. The INI file uses a 
 | `inactivity_timeout` | `300` | Maximum age of a reading update, in seconds. |
 | `show_book_title` | `true` | Show the book title and available Hardcover link. |
 | `show_author` | `true` | Show the author. |
-| `show_reading_progress` | `true` | Show percentage and estimated pages when available. |
+| `show_reading_progress` | `true` | Show percentage and actual or estimated pages when available. |
 | `show_book_cover` | `true` | Allow book cover artwork. |
 | `show_generic_status` | `false` | Hide book details and display a generic activity. |
 | `use_openlibrary` | `false` | Allow public ISBN-based cover lookup. |
-| `start_minimized` | `false` | Minimize to tray after connecting successfully. |
+| `start_minimized` | `false` | Minimize to tray after connecting successfully when launched automatically at Windows sign-in. |
 | `close_to_tray` | `true` | Minimize to tray instead of quitting on window close. |
 | `check_updates` | `true` | Check GitHub for newer stable releases at startup. |
 | `log_level` | `INFO` | Console and GUI log level. |
@@ -126,7 +153,7 @@ There is no need to expose your private BookOrbit server to the internet to disp
 ### System Settings
 
 - **Open BookOrbit RPC on Startup:** launch automatically at Windows sign-in.
-- **Start Minimized (If Connected):** hide the window in the tray after both connections succeed.
+- **Start Minimized (If Connected):** hide the window in the tray after both connections succeed when launched automatically at Windows sign-in. Manual launches open the window normally.
 - **Close Button Minimizes to Tray:** keep the application running when closing its window; use the tray Quit action to exit.
 
 The Help menu provides manual update checking alongside the automatic startup check.
@@ -176,7 +203,7 @@ On Windows, the included PowerShell script runs the quality checks and unit test
 
 The second command applies lint and formatting fixes, checks the code and launches the GUI if all checks pass.
 
-Packaging uses PyInstaller and an Inno Setup configuration for Windows. Installer and standalone build instructions will be finalized once the packaging workflow has been tested.
+GitHub Actions builds Windows installers using PyInstaller and Inno Setup, macOS disk images using PyInstaller and create-dmg, and Linux AppImages. A separate workflow automatically updates the Homebrew tap for stable releases.
 
 ## Troubleshooting
 
