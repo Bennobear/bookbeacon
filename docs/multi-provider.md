@@ -29,7 +29,7 @@ The `ReadingProvider` structural protocol defines authentication, activity disco
 In the GUI, disconnect, choose a provider, enter its server root URL and credentials, save and reconnect. Credentials are separate for each server type. Do not append `/api` to the root URL. The application polls one provider at a time. Existing configuration files default to BookOrbit; environment variables remain supported. Keep configuration files private: keys and passwords are stored locally in the INI, not in an OS credential vault. Prefer HTTPS, particularly outside your trusted local network. TLS verification remains enabled; redirects are refused. Never paste secrets into issue reports.
 
 | Provider ID | Credentials | API scope | Status |
-|---|---|---|---|
+| --- | --- | --- | --- |
 | `bookorbit` | User API key | Existing reading activity | Existing implementation, regression-tested with test doubles |
 | `komga` | User API key | Comics and EPUB | Experimental |
 | `kavita` | User Auth Key | On-deck and chapter progress | Experimental |
