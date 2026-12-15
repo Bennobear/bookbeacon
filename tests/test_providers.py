@@ -202,22 +202,53 @@ class ProviderTests(unittest.IsolatedAsyncioTestCase):
         )
         book = {
             'id': 1,
-            'title': 'Book',
-            'authors': ['Author'],
+            'metadata': {
+                'title': 'No Game No Life, Vol. 1',
+                'authors': ['Yuu Kamiya'],
+                'isbn13': '9780316383110',
+            },
             'lastReadTime': self.iso,
-            'readProgress': 32.5,
-            'primaryFileType': 'EPUB',
-            'isbn13': '1234567890123',
-            'pageCount': 200,
+            'epubProgress': {'percentage': 10.2},
+            'primaryFile': {'bookType': 'EPUB'},
+            'readStatus': 'READING',
         }
         with patch.object(provider, 'request', new_callable=AsyncMock) as request:
-            request.side_effect = [{'accessToken': 'session-token'}, [book]]
+            request.side_effect = [
+                {'accessToken': 'session-token'},
+                {'content': [book], 'page': {'totalElements': 1}},
+            ]
             await provider.authenticate()
             (result,) = await provider.reading_activities()
             self.assertEqual(provider.headers['Authorization'], 'Bearer session-token')
-            self.assertEqual(result.percentage, 32.5)
-            self.assertEqual(result.page_count, 200)
-            self.assertEqual(result.author, 'Author')
+            self.assertEqual(result.percentage, 10.2)
+            self.assertIsNone(result.page_count)
+            self.assertEqual(result.author, 'Yuu Kamiya')
+            self.assertEqual(result.title, 'No Game No Life, Vol. 1')
+            self.assertEqual(result.isbn, '9780316383110')
+            self.assertEqual(result.updated_at, self.now)
+            self.assertEqual(request.await_args.args[0], '/api/v1/books/page')
+            self.assertIn('read_status:READING', request.await_args.kwargs['params']['facet'])
+
+    async def test_grimmory_filters_stale_and_completed_activity(self):
+        provider = GrimmoryProvider(self.session, self.settings)
+        book = {'id': 1, 'lastReadTime': self.iso, 'readStatus': 'READING'}
+        with patch.object(provider, 'request', new_callable=AsyncMock) as request:
+            request.return_value = {
+                'content': [
+                    dict(book, lastReadTime=self.old),
+                    dict(book, readStatus='READ'),
+                    dict(book, epubProgress={'percentage': 100}),
+                    dict(book, primaryFile={'bookType': 'AUDIOBOOK'}),
+                ]
+            }
+            self.assertEqual(await provider.reading_activities(), [])
+
+    async def test_grimmory_missing_progress_is_unknown(self):
+        provider = GrimmoryProvider(self.session, self.settings)
+        with patch.object(provider, 'request', new_callable=AsyncMock) as request:
+            request.return_value = {'content': [{'id': 1, 'lastReadTime': self.iso}]}
+            (result,) = await provider.reading_activities()
+            self.assertIsNone(result.percentage)
 
     async def test_grimmory_rejects_missing_token(self):
         provider = GrimmoryProvider(self.session, self.settings)
@@ -306,6 +337,7 @@ class ProviderTests(unittest.IsolatedAsyncioTestCase):
             self.assertEqual(await provider.cached_object('/api/items/test'), {'media': {}})
             request.assert_awaited_once()
 
+    @patch.dict('os.environ', {'BOOKORBIT_RPC_API_DEBUG': '0'})
     async def test_http_failure_does_not_disclose_response_or_token(self):
         session = MagicMock()
         response = session.request.return_value.__aenter__.return_value
