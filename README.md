@@ -184,6 +184,9 @@ Default configuration and log directories:
 | macOS | `~/Library/Application Support/BookOrbit RPC` |
 | Linux | `$XDG_CONFIG_HOME/bookorbit-rpc` or `~/.config/bookorbit-rpc` |
 
+> [!NOTE]
+> This development branch includes experimental multi-provider adapters. See [the provider documentation](docs/multi-provider.md) for setup, API details and validation status. The new providers have not yet been tested against live servers.
+
 ## Development
 
 ```bash

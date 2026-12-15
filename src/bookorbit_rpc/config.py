@@ -5,11 +5,16 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from urllib.parse import urlsplit
 
+from .provider_catalog import PROVIDERS
+
 CLIENT_ID = '1580947006157881416'
 
 DEFAULTS = {
-    'bookorbit_host': '',
-    'bookorbit_api_key': '',
+    'provider': 'bookorbit',
+    **{f'{key}_host': '' for key in PROVIDERS},
+    **{f'{key}_api_key': '' for key, spec in PROVIDERS.items() if not spec.password_auth},
+    **{f'{key}_username': '' for key, spec in PROVIDERS.items() if spec.password_auth},
+    **{f'{key}_password': '' for key, spec in PROVIDERS.items() if spec.password_auth},
     'discord_client_id': CLIENT_ID,
     'polling_rate': '5',
     'inactivity_timeout': '300',
@@ -78,23 +83,41 @@ class Settings:
     show_book_cover: bool = True
     use_openlibrary: bool = False
 
+    provider: str = 'bookorbit'
+    username: str = field(default='', repr=False)
+    password: str = field(default='', repr=False)
+
     @classmethod
     def from_config(cls, config: SectionProxy) -> 'Settings':
-        host = config['bookorbit_host'].strip().rstrip('/')
+        provider = config.get('provider', 'bookorbit').strip().lower()
+        if provider not in PROVIDERS:
+            raise ValueError('Unknown reading provider')
+        definition = PROVIDERS[provider]
+        host = config[f'{provider}_host'].strip().rstrip('/')
         parsed = urlsplit(host)
         if (
             parsed.scheme not in ('http', 'https')
             or not parsed.hostname
-            or parsed.username
-            or parsed.password
+            or parsed.username is not None
+            or parsed.password is not None
             or parsed.query
             or parsed.fragment
+            or any(char.isspace() or ord(char) < 32 for char in host)
         ):
-            raise ValueError('Enter a valid HTTP(S) BookOrbit server URL without credentials')
-        key = os.getenv('BOOKORBIT_API_KEY') or config['bookorbit_api_key'].strip()
+            raise ValueError('Enter a valid HTTP(S) server URL without credentials')
+        # Accessing port also validates it.
+        _ = parsed.port
+        key = username = password = ''
+        if definition.password_auth:
+            username = config[f'{provider}_username'].strip()
+            password = os.getenv(f'{provider.upper()}_PASSWORD') or config[f'{provider}_password']
+            if not username or not password:
+                raise ValueError(f'{definition.name} username and password are required')
+        else:
+            key = os.getenv(f'{provider.upper()}_API_KEY') or config[f'{provider}_api_key'].strip()
+            if not key:
+                raise ValueError(f'A {definition.name} API key is required')
         client_id = config['discord_client_id'].strip() or CLIENT_ID
-        if not key:
-            raise ValueError('A BookOrbit API key is required')
         if not client_id.isascii() or not client_id.isdigit():
             raise ValueError('Enter your Discord application client ID')
         poll = config.getint('polling_rate', fallback=5)
@@ -107,15 +130,13 @@ class Settings:
             client_id,
             poll,
             idle,
-            **{
-                name: config.getboolean(name, fallback=DEFAULTS[name] == 'true')
-                for name in (
-                    'show_book_title',
-                    'show_author',
-                    'show_reading_progress',
-                    'show_generic_status',
-                    'show_book_cover',
-                    'use_openlibrary',
-                )
-            },
+            provider=provider,
+            username=username,
+            password=password,
+            show_book_title=config.getboolean('show_book_title', fallback=True),
+            show_author=config.getboolean('show_author', fallback=True),
+            show_reading_progress=config.getboolean('show_reading_progress', fallback=True),
+            show_generic_status=config.getboolean('show_generic_status', fallback=False),
+            show_book_cover=config.getboolean('show_book_cover', fallback=True),
+            use_openlibrary=config.getboolean('use_openlibrary', fallback=False),
         )

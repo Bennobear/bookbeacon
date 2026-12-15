@@ -122,7 +122,7 @@ class MetadataTests(unittest.IsolatedAsyncioTestCase):
         client = BookOrbitClient(self.session, self.settings)
         with (
             patch.object(client, '_get', new_callable=AsyncMock) as get,
-            patch('bookorbit_rpc.bookorbit.monotonic', side_effect=[100, 110, 131]),
+            patch('bookorbit_rpc.providers.bookorbit.monotonic', side_effect=[100, 110, 131]),
         ):
             get.side_effect = [BookOrbitError('unavailable'), {'pageCount': 200}]
             self.assertEqual(await client.enrich_activity(self.activity), self.activity)
@@ -139,7 +139,7 @@ class MonitorTests(unittest.IsolatedAsyncioTestCase):
         updated = replace(activity, percentage=26, updated_at=now - timedelta(seconds=1))
         statuses: list[Status] = []
         with (
-            patch('bookorbit_rpc.service.BookOrbitClient') as server_class,
+            patch('bookorbit_rpc.service.create_provider') as server_class,
             patch('bookorbit_rpc.service.DiscordClient') as discord_class,
             patch.object(RetryBackoff, 'ready', return_value=True),
             patch('bookorbit_rpc.service.asyncio.sleep', new_callable=AsyncMock) as sleep,

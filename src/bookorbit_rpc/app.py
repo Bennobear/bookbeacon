@@ -1,5 +1,4 @@
 import logging
-import os
 import sys
 from pathlib import Path
 from queue import Empty, Queue
@@ -11,6 +10,7 @@ from PySide6.QtNetwork import QLocalServer, QLocalSocket
 from PySide6.QtWidgets import (
     QApplication,
     QCheckBox,
+    QComboBox,
     QFormLayout,
     QGroupBox,
     QHBoxLayout,
@@ -33,6 +33,7 @@ from PySide6.QtWidgets import (
 from . import __version__
 from .config import DEFAULTS, Settings, get_default_paths, load_config, save_config
 from .instance import AlreadyRunningError, InstanceLock, activation_name
+from .provider_catalog import PROVIDERS
 from .service import Status
 from .startup import get_startup_status, set_startup_status, startup_supported
 from .updates import PROJECT_URL, RELEASES_URL, latest_release
@@ -163,22 +164,39 @@ class RPCWindow(QMainWindow):
             column.setSpacing(6)
             columns.addLayout(column, 1)
         layout.addLayout(columns, 1)
-        connection = self._section('Bookorbit Settings')
+        connection = self._section('Reading Server Settings')
         form = QFormLayout(connection)
         form.setContentsMargins(0, 0, 0, 0)
         form.setVerticalSpacing(5)
-        self._entry(form, 'bookorbit_host', 'Server URL').setPlaceholderText(
-            'http://localhost:3000'
-        )
-        key = self._entry(form, 'bookorbit_api_key', 'API key')
-        key.setEchoMode(QLineEdit.EchoMode.Password)
-        reveal = QCheckBox('Show API key')
-        reveal.toggled.connect(
-            lambda checked: key.setEchoMode(
+        self.provider_combo = QComboBox()
+        for provider_id, definition in PROVIDERS.items():
+            self.provider_combo.addItem(definition.name, provider_id)
+        self.provider_id = self.config.get('provider', 'bookorbit')
+        if self.provider_id not in PROVIDERS:
+            self.provider_id = 'bookorbit'
+        self.provider_combo.setCurrentIndex(self.provider_combo.findData(self.provider_id))
+        form.addRow('Provider', self.provider_combo)
+        self.host_entry = QLineEdit()
+        form.addRow(QLabel('Server URL'))
+        form.addRow(self.host_entry)
+        self.username_label = QLabel('Username')
+        self.username_entry = QLineEdit()
+        form.addRow(self.username_label)
+        form.addRow(self.username_entry)
+        self.secret_label = QLabel('API key')
+        self.secret_entry = QLineEdit()
+        self.secret_entry.setEchoMode(QLineEdit.EchoMode.Password)
+        form.addRow(self.secret_label)
+        form.addRow(self.secret_entry)
+        self.reveal_secret = QCheckBox('Show API key')
+        self.reveal_secret.toggled.connect(
+            lambda checked: self.secret_entry.setEchoMode(
                 QLineEdit.EchoMode.Normal if checked else QLineEdit.EchoMode.Password
             )
         )
-        form.addRow(reveal)
+        form.addRow(self.reveal_secret)
+        self._load_provider_fields()
+        self.provider_combo.currentIndexChanged.connect(self._provider_changed)
         left.addWidget(connection)
         status = self._section('Connection Status')
         status_layout = QFormLayout(status)
@@ -186,7 +204,8 @@ class RPCWindow(QMainWindow):
         status_layout.setVerticalSpacing(4)
         self.server_label = QLabel('Disconnected')
         self.discord_label = QLabel('Disconnected')
-        status_layout.addRow('BookOrbit', self.server_label)
+        self.server_name = QLabel(PROVIDERS[self.provider_id].name)
+        status_layout.addRow(self.server_name, self.server_label)
         status_layout.addRow('Discord', self.discord_label)
         left.addWidget(status)
         activity = self._section('Reading Activity')
@@ -399,7 +418,44 @@ class RPCWindow(QMainWindow):
         self.raise_()
         self.activateWindow()
 
+    def _load_provider_fields(self) -> None:
+        definition = PROVIDERS[self.provider_id]
+        prefix = self.provider_id
+        self.host_entry.setText(self.config[f'{prefix}_host'])
+        self.host_entry.setPlaceholderText(definition.placeholder)
+        self.username_label.setVisible(definition.password_auth)
+        self.username_entry.setVisible(definition.password_auth)
+        self.username_entry.setText(
+            self.config[f'{prefix}_username'] if definition.password_auth else ''
+        )
+        label = 'Password' if definition.password_auth else 'API key'
+        self.secret_label.setText(label)
+        self.reveal_secret.setChecked(False)
+        self.reveal_secret.setText(f'Show {label.lower()}')
+        key = 'password' if definition.password_auth else 'api_key'
+        self.secret_entry.setText(self.config[f'{prefix}_{key}'])
+
+    def _store_provider_fields(self) -> None:
+        prefix = self.provider_id
+        self.config['provider'] = prefix
+        self.config[f'{prefix}_host'] = self.host_entry.text().strip()
+        if PROVIDERS[prefix].password_auth:
+            self.config[f'{prefix}_username'] = self.username_entry.text().strip()
+            self.config[f'{prefix}_password'] = self.secret_entry.text()
+        else:
+            self.config[f'{prefix}_api_key'] = self.secret_entry.text().strip()
+
+    def _provider_changed(self, index: int) -> None:
+        provider_id = self.provider_combo.itemData(index)
+        if not isinstance(provider_id, str) or provider_id not in PROVIDERS:
+            return
+        self._store_provider_fields()
+        self.provider_id = provider_id
+        self._load_provider_fields()
+        self.server_name.setText(PROVIDERS[provider_id].name)
+
     def _save(self) -> None:
+        self._store_provider_fields()
         for key, entry in self.inputs.items():
             self.config[key] = entry.text().strip()
         for key, check in self.checks.items():
@@ -450,9 +506,11 @@ class RPCWindow(QMainWindow):
         activity = status.activity
         self.book_title.setText(activity.title if activity else 'No recent reading activity')
         self.author.setText(activity.author if activity else '')
-        self.progress.setVisible(activity is not None)
+        has_progress = activity is not None and activity.percentage is not None
+        self.progress.setVisible(has_progress)
         if activity:
-            self.progress.setValue(round(activity.percentage))
+            if activity.percentage is not None:
+                self.progress.setValue(round(activity.percentage))
             self.last_sync.setText(
                 'Last sync: ' + activity.updated_at.astimezone().strftime('%H:%M:%S')
             )
@@ -470,6 +528,7 @@ class RPCWindow(QMainWindow):
                 self._display_status(self.statuses.get_nowait())
             except Empty:
                 break
+        self.provider_combo.setEnabled(not self.worker.running)
         if not self.worker.running:
             self.minimize_on_connect = False
             self.connect_button.setEnabled(True)
@@ -568,9 +627,11 @@ def _run_window(app: QApplication, startup_launch: bool) -> int:
 
     server.newConnection.connect(activate)
     window.show()
-    if window.config['bookorbit_host'] and (
-        window.config['bookorbit_api_key'] or os.getenv('BOOKORBIT_API_KEY')
-    ):
+    try:
+        Settings.from_config(window.config)
+    except ValueError:
+        pass
+    else:
         window.minimize_on_connect = (
             startup_launch
             and window.config.getboolean('start_minimized', fallback=False)
