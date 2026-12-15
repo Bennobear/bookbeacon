@@ -12,6 +12,7 @@ import certifi
 
 from .config import Settings
 from .discord import CONNECTION_ERRORS, DiscordClient
+from .metadata import MetadataResolver
 from .models import ReadingActivity
 from .provider_catalog import PROVIDERS
 from .providers.base import ProviderError
@@ -122,6 +123,8 @@ async def monitor(settings: Settings, on_status: Callable[[Status], None] | None
             connector=aiohttp.TCPConnector(ssl=ssl_context),
         ) as session:
             provider = create_provider(session, settings)
+            metadata_resolver = MetadataResolver(session)
+
             while True:
                 started = loop.time()
                 if server_retry.ready(started):
@@ -136,6 +139,7 @@ async def monitor(settings: Settings, on_status: Callable[[Status], None] | None
                         reading_session.update(activity, now, settings.inactivity_timeout)
                         if activity:
                             activity = await provider.enrich_activity(activity)
+                            activity = await metadata_resolver.enrich_activity(activity, settings)
                         server_retry.reset()
                     except (ProviderError, TimeoutError) as exc:
                         logger.warning(
