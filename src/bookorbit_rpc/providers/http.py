@@ -10,6 +10,7 @@ import aiohttp
 
 from ..config import Settings
 from ..models import ReadingActivity
+from .api_debug import APITracer
 from .base import ProviderError
 
 
@@ -90,6 +91,7 @@ def recent(date: datetime | None, timeout: int) -> bool:
 
 class HTTPProvider:
     def __init__(self, session: aiohttp.ClientSession, settings: Settings) -> None:
+        self.tracer = APITracer()
         self.session = session
         self.settings = settings
         self.headers: dict[str, str] = {'Accept': 'application/json'}
@@ -102,7 +104,7 @@ class HTTPProvider:
         path: str,
         *,
         method: str = 'GET',
-        params: dict[str, str | int] | None = None,
+        params: dict[str, str | int | list[str]] | None = None,
         body: dict[str, Any] | None = None,
         allow_empty: bool = False,
         accept: str | None = None,
@@ -110,6 +112,8 @@ class HTTPProvider:
         headers = self.headers.copy()
         if accept is not None:
             headers['Accept'] = accept
+
+        started = monotonic()
 
         try:
             async with self.session.request(
@@ -122,16 +126,59 @@ class HTTPProvider:
                 allow_redirects=False,
                 middlewares=self.middlewares,
             ) as response:
+                result = None
+
+                if self.tracer.enabled or response.status == 200:
+                    try:
+                        result = await response.json(content_type=None)
+                    except (ValueError, UnicodeError, aiohttp.ClientError):
+                        if self.tracer.enabled:
+                            self.tracer.trace(
+                                provider=type(self).__name__,
+                                method=method,
+                                path=path,
+                                status=response.status,
+                                duration=monotonic() - started,
+                                response='[Non-JSON response]',
+                                params=params,
+                                body=body,
+                            )
+                        if response.status == 200:
+                            raise
+                    else:
+                        self.tracer.trace(
+                            provider=type(self).__name__,
+                            method=method,
+                            path=path,
+                            status=response.status,
+                            duration=monotonic() - started,
+                            response=result,
+                            params=params,
+                            body=body,
+                        )
+
                 if response.status == 204 and allow_empty:
                     return None
+
                 if response.status != 200:
                     raise ProviderError(
                         f'{method} {path} returned HTTP {response.status}',
                         status=response.status,
                     )
-                # Some servers describe JSON as text/plain. Still require parseable JSON.
-                return await response.json(content_type=None)
+
+                return result
+
         except (aiohttp.ClientError, TimeoutError, ValueError) as exc:
+            self.tracer.trace(
+                provider=type(self).__name__,
+                method=method,
+                path=path,
+                status=0,
+                duration=monotonic() - started,
+                response={'error': type(exc).__name__},
+                params=params,
+                body=body,
+            )
             raise ProviderError(f'{method} {path} failed ({type(exc).__name__})') from None
 
     async def cached_object(self, path: str) -> dict[str, Any]:
