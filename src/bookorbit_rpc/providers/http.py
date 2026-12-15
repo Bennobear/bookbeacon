@@ -105,12 +105,17 @@ class HTTPProvider:
         params: dict[str, str | int] | None = None,
         body: dict[str, Any] | None = None,
         allow_empty: bool = False,
+        accept: str | None = None,
     ) -> Any:
+        headers = self.headers.copy()
+        if accept is not None:
+            headers['Accept'] = accept
+
         try:
             async with self.session.request(
                 method,
                 self.settings.host + path,
-                headers=self.headers,
+                headers=headers,
                 auth=self.auth,
                 params=params,
                 json=body,
@@ -121,12 +126,13 @@ class HTTPProvider:
                     return None
                 if response.status != 200:
                     raise ProviderError(
-                        f'Server returned HTTP {response.status}', status=response.status
+                        f'{method} {path} returned HTTP {response.status}',
+                        status=response.status,
                     )
                 # Some servers describe JSON as text/plain. Still require parseable JSON.
                 return await response.json(content_type=None)
         except (aiohttp.ClientError, TimeoutError, ValueError) as exc:
-            raise ProviderError(f'Server request failed ({type(exc).__name__})') from None
+            raise ProviderError(f'{method} {path} failed ({type(exc).__name__})') from None
 
     async def cached_object(self, path: str) -> dict[str, Any]:
         now = monotonic()

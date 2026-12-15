@@ -25,7 +25,9 @@ class KomgaProvider(HTTPProvider):
     async def _epub_progress(self, book_id: str) -> float | None:
         try:
             result = await self.request(
-                f'/api/v1/books/{segment(book_id)}/progression', allow_empty=True
+                f'/api/v1/books/{segment(book_id)}/progression',
+                allow_empty=True,
+                accept='application/vnd.readium.progression+json',
             )
         except ProviderError as exc:
             # Older versions may lack a Readium locator endpoint. A valid recent
@@ -33,6 +35,7 @@ class KomgaProvider(HTTPProvider):
             if exc.status in (400, 404, 405):
                 return None
             raise
+
         locations = mapping(mapping(mapping(result).get('locator')).get('locations'))
         return percentage(locations.get('totalProgression'), fraction=True)
 
