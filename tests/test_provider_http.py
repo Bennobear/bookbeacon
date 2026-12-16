@@ -6,9 +6,9 @@ from datetime import UTC, datetime, timedelta
 import aiohttp
 from aiohttp import web
 
-from bookorbit_rpc.config import Settings
-from bookorbit_rpc.providers.base import ProviderError
-from bookorbit_rpc.providers.komga import KomgaProvider
+from bookbeacon.config import Settings
+from bookbeacon.providers.base import ProviderError
+from bookbeacon.providers.komga import KomgaProvider
 
 
 class HTTPIntegrationTests(unittest.IsolatedAsyncioTestCase):

@@ -99,7 +99,7 @@ class MetadataResolver:
                 },
                 headers={
                     'Accept': 'application/json',
-                    'User-Agent': 'BookOrbit-RPC',
+                    'User-Agent': 'BookBeacon',
                 },
                 timeout=aiohttp.ClientTimeout(total=3),
                 allow_redirects=False,

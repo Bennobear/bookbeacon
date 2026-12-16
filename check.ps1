@@ -33,7 +33,7 @@ if ($LASTEXITCODE -ne 0) { exit 1 }
 Write-Host "`nAll checks passed!" -ForegroundColor Green
 
 if ($Run) {
-    Write-Host "`nStarting BookOrbit RPC..." -ForegroundColor Cyan
-    uv run python -m bookorbit_rpc --gui
+    Write-Host "`nStarting BookBeacon..." -ForegroundColor Cyan
+    uv run python -m bookbeacon --gui
     exit $LASTEXITCODE
 }

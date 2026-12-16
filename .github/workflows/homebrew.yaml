@@ -56,8 +56,8 @@ jobs:
 
           gh release download "$TAG" \
             --repo "$GITHUB_REPOSITORY" \
-            --pattern "*-macos-amd64.dmg" \
-            --pattern "*-macos-arm64.dmg" \
+            --pattern "BookBeacon-*-macos-amd64.dmg" \
+            --pattern "BookBeacon-*-macos-arm64.dmg" \
             --dir "$RUNNER_TEMP/packages"
 
       - name: Generate Homebrew Cask
@@ -67,11 +67,11 @@ jobs:
           set -euo pipefail
 
           intel_sha=$(sha256sum \
-            "$RUNNER_TEMP/packages/BookOrbit-rpc-${VERSION}-macos-amd64.dmg" \
+            "$RUNNER_TEMP/packages/BookBeacon-${VERSION}-macos-amd64.dmg" \
             | cut -d ' ' -f 1)
 
           arm_sha=$(sha256sum \
-            "$RUNNER_TEMP/packages/BookOrbit-rpc-${VERSION}-macos-arm64.dmg" \
+            "$RUNNER_TEMP/packages/BookBeacon-${VERSION}-macos-arm64.dmg" \
             | cut -d ' ' -f 1)
 
           test "${#intel_sha}" -eq 64
@@ -79,20 +79,20 @@ jobs:
 
           mkdir -p Casks
 
-          cat > Casks/bookorbit-rpc.rb <<EOF
-          cask "bookorbit-rpc" do
+          cat > Casks/bookbeacon.rb <<EOF
+          cask "bookbeacon" do
             arch arm: "arm64", intel: "amd64"
 
             version "${VERSION}"
             sha256 arm:   "${arm_sha}",
                    intel: "${intel_sha}"
 
-            url "https://github.com/Bennobear/bookorbit-rpc/releases/download/v#{version}/BookOrbit-rpc-#{version}-macos-#{arch}.dmg"
-            name "BookOrbit RPC"
-            desc "Discord Rich Presence for BookOrbit"
-            homepage "https://github.com/Bennobear/bookorbit-rpc"
+            url "https://github.com/Bennobear/bookbeacon/releases/download/v#{version}/BookBeacon-#{version}-macos-#{arch}.dmg"
+            name "BookBeacon"
+            desc "Discord Rich Presence for readers and listeners"
+            homepage "https://github.com/Bennobear/bookbeacon"
 
-            app "BookOrbit RPC.app"
+            app "BookBeacon.app"
           end
           EOF
 
@@ -103,12 +103,12 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
 
-          git add Casks/bookorbit-rpc.rb
+          git add Casks/bookbeacon.rb
 
           if git diff --cached --quiet; then
             echo "Homebrew Cask is already up to date."
             exit 0
           fi
 
-          git commit -m "chore: update BookOrbit RPC to v${VERSION}"
+          git commit -m "chore: update BookBeacon to v${VERSION}"
           git push origin main

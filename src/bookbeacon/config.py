@@ -34,19 +34,30 @@ DEFAULTS = {
 }
 
 
-def get_default_paths() -> tuple[str, str]:
+def _config_root(*, legacy: bool = False) -> Path:
     if sys.platform == 'win32':
-        root = Path(os.getenv('APPDATA') or Path.home() / 'AppData/Roaming') / 'BookOrbit RPC'
+        base = Path(os.getenv('APPDATA') or Path.home() / 'AppData/Roaming')
+        root = base / ('BookOrbit RPC' if legacy else 'BookBeacon')
     elif sys.platform == 'darwin':
-        root = Path.home() / 'Library/Application Support/BookOrbit RPC'
+        base = Path.home() / 'Library/Application Support'
+        root = base / ('BookOrbit RPC' if legacy else 'BookBeacon')
     else:
-        root = Path(os.getenv('XDG_CONFIG_HOME') or Path.home() / '.config') / 'bookorbit-rpc'
-    return str(root / 'bookorbit_rpc.ini'), str(root / 'bookorbit_rpc.log')
+        base = Path(os.getenv('XDG_CONFIG_HOME') or Path.home() / '.config')
+        root = base / ('bookorbit-rpc' if legacy else 'bookbeacon')
+    return root
+
+
+def get_default_paths() -> tuple[str, str]:
+    root = _config_root()
+    return str(root / 'bookbeacon.ini'), str(root / 'bookbeacon.log')
 
 
 def load_config(path: str, overrides: list[str] | None = None) -> SectionProxy:
     parser = ConfigParser(defaults=DEFAULTS, interpolation=None)
-    parser.read(path, encoding='utf-8')
+    target = Path(path)
+    if target == Path(get_default_paths()[0]) and not target.exists():
+        target = _config_root(legacy=True) / 'bookorbit_rpc.ini'
+    parser.read(target, encoding='utf-8')
     config = parser['DEFAULT']
     config.pop('show_bookorbit_logo', None)
     for override in overrides or []:

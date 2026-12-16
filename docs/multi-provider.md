@@ -1,6 +1,6 @@
 # Multi-provider development branch
 
-This is an experimental implementation based on BookOrbit RPC 0.2.2. It is not a new release. Existing BookOrbit settings, project name, Discord application ID, packaging, version and licence are intentionally unchanged. The five new adapters have contract tests but have **not** been tested against live instances of their respective servers. Do not treat this branch as a supported public release yet.
+BookBeacon is the continuation of BookOrbit RPC 0.2.2. All six adapters have passed initial live-server smoke tests on Windows; Audiobookshelf reading and listening were tested separately. The rebranded build is not yet a public release. The version and existing Discord application ID are retained until release preparation.
 
 ## Architecture
 
@@ -30,12 +30,12 @@ In the GUI, disconnect, choose a provider, enter its server root URL and credent
 
 | Provider ID | Credentials | API scope | Status |
 | --- | --- | --- | --- |
-| `bookorbit` | User API key | Existing reading activity | Existing implementation, regression-tested with test doubles |
-| `komga` | User API key | Comics and EPUB | Experimental |
-| `kavita` | User Auth Key | On-deck and chapter progress | Experimental |
-| `grimmory` | Local username/password | Mobile continue-reading API | Experimental |
-| `audiobookshelf` | Personal API key/token | Audiobooks, podcasts, unambiguous ebook progress | Experimental |
-| `calibre` | Content Server username/password | Authenticated web-reader progress | Experimental, internal API |
+| `bookorbit` | User API key | Existing reading activity | Live smoke test passed |
+| `komga` | User API key | Comics and EPUB | Live smoke test passed |
+| `kavita` | User Auth Key | On-deck and chapter progress | Live smoke test passed |
+| `grimmory` | Local username/password | Paginated books API | Live smoke test passed |
+| `audiobookshelf` | Personal API key/token | Audiobooks, podcasts, unambiguous ebook progress | Live smoke test passed |
+| `calibre` | Content Server username/password | Authenticated web-reader progress | Live smoke test passed; internal API |
 
 Example CLI configuration (use the actual values for your own server):
 
@@ -60,25 +60,25 @@ Existing authenticated `/api/v1/auth/me`, `/dashboard/scrollers/continue-reading
 
 [OpenAPI schema](https://raw.githubusercontent.com/gotson/komga/master/komga/docs/openapi.json) · [API docs](https://komga.org/docs/openapi/) · [KOReader integration](https://komga.org/docs/guides/koreader/)
 
-Uses `X-API-Key`, `/api/v2/users/me`, and `POST /api/v1/books/list` with an in-progress condition and read-date sort. Reads `readProgress.readDate`, not the metadata modification timestamp. Requests up to 50 items, filters recent progress, reads `media.pagesCount` for non-EPUB files and the Readium `GET /api/v1/books/{id}/progression` locator for EPUB progress. If a locator is unavailable, reports activity without claiming a page number or percentage. No content is downloaded and no progress is written. Verify list condition support and API version on a live server; older Komga releases may not implement the v2 identity or POST search API.
+Uses `X-API-Key`, `/api/v2/users/me`, and `POST /api/v1/books/list` with an in-progress condition and read-date sort. Reads `readProgress.readDate`, not the metadata modification timestamp. Requests up to 50 items, filters recent progress, reads `media.pagesCount` for non-EPUB files and the Readium `GET /api/v1/books/{id}/progression` locator for EPUB progress. If a locator is unavailable, reports activity without claiming a page number or percentage. No content is downloaded and no progress is written. The current API was smoke-tested; older Komga releases may not implement the v2 identity or POST search API.
 
 ### Kavita
 
 [Official API](https://www.kavitareader.com/docs/api/) · [On-deck schema](https://skmtc.dev/kareadita/apis/kavita/docs/api/Series/on-deck/post) · [Volumes schema](https://skmtc.dev/kareadita/apis/kavita/docs/api/Series/volumes/get)
 
-Uses `x-api-key` and `POST /api/Series/on-deck`, then `GET /api/Series/volumes` with user-specific chapter progress. Reads `lastReadingProgressUtc` rather than the file modification timestamp. A chapter's pages-read count divided by chapter pages gives a reader-relative fraction. EPUBs do not get physical page numbers. Discovery scans 20 on-deck series and at most five series' volumes per cycle; very large libraries or recently completed series can be missed. Verify the Auth Key and field semantics with the installed version. A separate live activity endpoint is not used because user permissions and external-client coverage need verification. Some clients may update only series-level or coarse chapter progress.
+Uses `x-api-key` and `POST /api/Series/on-deck`, then `GET /api/Series/volumes` with user-specific chapter progress. Reads `lastReadingProgressUtc` rather than the file modification timestamp. A chapter's pages-read count divided by chapter pages gives a reader-relative fraction. EPUBs do not get physical page numbers. Discovery scans 20 on-deck series and at most five series' volumes per cycle; very large libraries or recently completed series can be missed. The Auth Key and EPUB progress were smoke-tested. A separate live activity endpoint is not used because user permissions and external-client coverage need verification. Some clients may update only series-level or coarse chapter progress.
 
 ### Grimmory
 
 [API documentation](https://grimmory.org/api/) · [Login](https://grimmory.org/api/operations/loginuser/) · [Continue reading](https://grimmory.org/api/operations/appgetcontinuereading/)
 
-Uses `POST /api/v1/auth/login` with local credentials and keeps the returned access token in memory. A failed poll causes reauthentication through the existing shared backoff. Uses the user's `/api/v1/app/books/continue-reading` summary (`lastReadTime`, `readProgress`, metadata) rather than scanning the library. `readProgress` is treated as 0–100, an assumption that must be validated on a real instance (the published schema declares a float but does not state its scale). The API is explicitly unstable. This adapter does not implement SSO, audiobook sessions, or separately merge KOReader and Kobo progress; those clients are visible only if the summary fields reflect their updates. Validate timestamp semantics and external synchronization on your version.
+Uses `POST /api/v1/auth/login` with local credentials and keeps the returned access token in memory. A failed poll causes reauthentication through the existing shared backoff. Uses `GET /api/v1/books/page` with repeated `facet` parameters for reading status and supported file types, sorted by `-lastReadTime`, with a size of 48. Reads `content`, `metadata`, `primaryFile`, `lastReadTime` and `epubProgress.percentage` (0–100), verified against the live EPUB response. Other formats may report activity without percentage; their progress fields have not yet been validated. SSO and audiobook sessions are not implemented. External-client synchronization remains unverified.
 
 ### Audiobookshelf
 
 [API reference](https://api.audiobookshelf.org/)
 
-Uses Bearer authentication, `/api/me` and `/api/items/{id}?expanded=1`. The user's `mediaProgress` records contain `lastUpdate` in milliseconds and fractional `progress`/`ebookProgress`. The normalizer converts progress to 0–100 and reports time position/duration for audiobooks. Podcast episode IDs are resolved against the expanded item's episodes. Finished items are excluded. Because ebook and audio share a timestamp, records with both kinds of progress are suppressed until a change in only one kind of progress identifies the mode. This is intentionally conservative and may miss activity. The admin-only online-user playback endpoint is not used. Pause detection is timeout-based, not real-time. Confirm API-token support and ebook/podcast response details with your deployed version.
+Uses Bearer authentication, `/api/me` and `/api/items/{id}?expanded=1`. The user's `mediaProgress` records contain `lastUpdate` in milliseconds and fractional `progress`/`ebookProgress`. The normalizer converts progress to 0–100 and reports time position/duration for audiobooks. Podcast episode IDs are resolved against the expanded item's episodes. Finished items are excluded. Because ebook and audio share a timestamp, records with both kinds of progress are suppressed until a change in only one kind of progress identifies the mode. This is intentionally conservative and may miss activity. The admin-only online-user playback endpoint is not used. Pause detection is timeout-based, not real-time. API-token authentication and ebook/audio progress were smoke-tested; podcasts remain unverified.
 
 ### Calibre Content Server (not Calibre-Web)
 
@@ -102,7 +102,7 @@ uv run python -m unittest discover -s tests -v
 .\check.ps1 -Fix -Run
 ```
 
-`tests/test_providers.py` uses synthetic responses based on researched schemas. `tests/test_provider_http.py` uses an actual aiohttp client against a local fixture server. These tests check our code, not the upstream server implementations. Run all standard lint/type checks and Windows/macOS/Linux GUI tests before merging. Existing dependency versions and `uv.lock` are unchanged. During preparation, Python 3.13 and aiohttp 3.13.3 were available, but the project's locked versions, Qt, Ruff, mypy and PyPresence were unavailable for installation. Original presence/monitor tests were run using an isolated temporary PyPresence test double, not real Discord IPC. That double is not part of this repository.
+`tests/test_providers.py` uses synthetic responses based on researched schemas. `tests/test_provider_http.py` uses an actual aiohttp client against a local fixture server. These tests check our code, not the upstream server implementations. Run all standard lint/type checks and Windows/macOS/Linux GUI tests before merging. Dependency versions remain unchanged; the lockfile root package name now matches BookBeacon. Initial live smoke tests are distinct from the exhaustive checklist below.
 
 For each real server, use a non-admin test account and a small library:
 
@@ -116,4 +116,4 @@ For each real server, use a non-admin test account and a small library:
 - [ ] Test external reading clients, including KOReader and native Kobo synchronization where supported.
 - [ ] Verify GUI provider switching preserves the appropriate credential fields; restart and reconnect.
 
-No provider can guarantee live presence when the reading device does not synchronize in time. Native Kobo and KOReader behavior must be measured independently. The Discord application still displays BookOrbit RPC branding. Rebranding, release distribution changes, and Homebrew updates are outside this development branch.
+No provider can guarantee live presence when the reading device does not synchronize in time. Native Kobo and KOReader behavior must be measured independently. The Discord application name must be changed in the Discord Developer Portal; the existing ID and asset key remain compatible. See [the rebrand migration notes](rebrand.md).

@@ -1,8 +1,8 @@
-# Contributing to BookOrbit RPC
+# Contributing to BookBeacon
 
-Thank you for your interest in contributing to BookOrbit RPC! Contributions are welcome, whether they involve bug fixes, new features, documentation, translations, or improvements to existing functionality.
+Thank you for your interest in contributing to BookBeacon! Contributions are welcome, whether they involve bug fixes, new features, documentation, translations, or improvements to existing functionality.
 
-BookOrbit RPC is an independent, community-developed project derived from [Jellyfin-RPC](https://github.com/kennethsible/jellyfin-rpc).
+BookBeacon is an independent, community-developed project derived from [Jellyfin-RPC](https://github.com/kennethsible/jellyfin-rpc).
 
 ## 1. Issues & Feature Requests
 
@@ -36,8 +36,8 @@ This project uses [uv](https://docs.astral.sh/uv/getting-started/installation/) 
 Fork the repository on GitHub and clone your fork locally:
 
 ```bash
-git clone https://github.com/<your-username>/bookorbit-rpc.git
-cd bookorbit-rpc
+git clone https://github.com/<your-username>/bookbeacon.git
+cd bookbeacon
 ```
 
 ### Install Dependencies
@@ -54,13 +54,13 @@ git checkout -b descriptive-branch-name
 
 ## 4. Testing
 
-Before submitting changes, test them against a running BookOrbit instance and Discord desktop client where applicable.
+Before submitting changes, test them against a running instance of the affected provider and Discord desktop client where applicable.
 
 Depending on the nature of your contribution, consider testing:
 
-- BookOrbit API authentication and connectivity.
+- Provider API authentication and connectivity.
 - Book metadata and reading progress synchronization.
-- Reading activity synchronized through Apogee or Kobo.
+- Reading and listening activity synchronized through supported clients.
 - Discord Rich Presence updates.
 - Inactivity detection and presence clearing.
 - Server disconnections and automatic reconnection.
@@ -128,14 +128,14 @@ Never include credentials, authentication tokens, or sensitive user information 
 
 ## 8. Licensing & Attribution
 
-By contributing to BookOrbit RPC, you agree that your contributions will be distributed under the project's MIT License.
+By contributing to BookBeacon, you agree that your contributions will be distributed under the project's MIT License.
 
-BookOrbit RPC is derived from Jellyfin-RPC. Original copyright notices and license terms must be preserved where applicable.
+BookBeacon is derived from Jellyfin-RPC. Original copyright notices and license terms must be preserved where applicable.
 
-BookOrbit RPC is an unofficial integration and is not affiliated with or endorsed by BookOrbit or Discord.
+BookBeacon is an unofficial integration and is not affiliated with or endorsed by any supported server or Discord.
 
 ## 9. Community
 
 Please be respectful, constructive, and welcoming to other contributors, regardless of their experience level.
 
-Thank you for helping improve BookOrbit RPC!
+Thank you for helping improve BookBeacon!

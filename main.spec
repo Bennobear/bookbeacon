@@ -6,26 +6,26 @@ from PyInstaller.utils.hooks import collect_data_files, copy_metadata
 
 match platform.system():
     case 'Windows':
-        exe_name, coll_name = 'BookOrbit RPC', 'BookOrbit RPC'
+        exe_name, coll_name = 'BookBeacon', 'BookBeacon'
         app_icon = 'images/icons/icon.ico'
     case 'Darwin':
-        exe_name, coll_name = 'bookorbit-rpc', 'bookorbit-rpc'
+        exe_name, coll_name = 'bookbeacon', 'bookbeacon'
         app_icon = 'images/icons/icon.icns'
     case _:
-        exe_name, coll_name = 'bookorbit-rpc', 'BookOrbit RPC'
+        exe_name, coll_name = 'bookbeacon', 'BookBeacon'
         app_icon = None
 
 a = Analysis(
-    ['src/bookorbit_rpc/__main__.py'],
+    ['src/bookbeacon/__main__.py'],
     pathex=['src'],
     binaries=[],
     datas=[
-        ('bookorbit_rpc.ini', '.'),
+        ('bookbeacon.ini', '.'),
         ('images/assets', 'images/assets'),
         ('images/icons', 'images/icons'),
         *collect_data_files('certifi'),
         *collect_data_files('language_data'),
-        *copy_metadata('bookorbit-rpc'),
+        *copy_metadata('bookbeacon'),
     ],
     hiddenimports=[],
     hookspath=[],
@@ -71,11 +71,11 @@ coll = COLLECT(
 if platform.system() == 'Darwin':
     app = BUNDLE(
         coll,
-        name='BookOrbit RPC.app',
+        name='BookBeacon.app',
         icon='images/icons/icon.icns',
         bundle_identifier='com.bookorbitrpc.desktop',
         info_plist={
-            'CFBundleName': 'BookOrbit RPC',
-            'CFBundleDisplayName': 'BookOrbit RPC',
+            'CFBundleName': 'BookBeacon',
+            'CFBundleDisplayName': 'BookBeacon',
         },
     )

@@ -5,7 +5,7 @@ from packaging.version import Version
 
 from . import __version__
 
-REPOSITORY = 'Bennobear/bookorbit-rpc'
+REPOSITORY = 'Bennobear/bookbeacon'
 PROJECT_URL = f'https://github.com/{REPOSITORY}'
 RELEASES_URL = f'{PROJECT_URL}/releases'
 
@@ -18,7 +18,7 @@ class Release:
 def latest_release() -> Release | None:
     response = requests.get(
         f'https://api.github.com/repos/{REPOSITORY}/releases/latest',
-        headers={'Accept': 'application/vnd.github+json', 'User-Agent': 'BookOrbit-RPC'},
+        headers={'Accept': 'application/vnd.github+json', 'User-Agent': 'BookBeacon'},
         timeout=8,
     )
     if response.status_code == 404:

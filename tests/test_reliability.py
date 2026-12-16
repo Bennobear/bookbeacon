@@ -8,11 +8,11 @@ from unittest.mock import AsyncMock, patch
 
 import aiohttp
 
-from bookorbit_rpc.bookorbit import BookOrbitClient, BookOrbitError
-from bookorbit_rpc.config import Settings
-from bookorbit_rpc.instance import AlreadyRunningError, InstanceLock
-from bookorbit_rpc.reading import ReadingActivity, parse_activity, presence_payload
-from bookorbit_rpc.service import RetryBackoff, Status, monitor
+from bookbeacon.bookorbit import BookOrbitClient, BookOrbitError
+from bookbeacon.config import Settings
+from bookbeacon.instance import AlreadyRunningError, InstanceLock
+from bookbeacon.reading import ReadingActivity, parse_activity, presence_payload
+from bookbeacon.service import RetryBackoff, Status, monitor
 
 
 class InstanceTests(unittest.TestCase):
@@ -122,7 +122,7 @@ class MetadataTests(unittest.IsolatedAsyncioTestCase):
         client = BookOrbitClient(self.session, self.settings)
         with (
             patch.object(client, '_get', new_callable=AsyncMock) as get,
-            patch('bookorbit_rpc.providers.bookorbit.monotonic', side_effect=[100, 110, 131]),
+            patch('bookbeacon.providers.bookorbit.monotonic', side_effect=[100, 110, 131]),
         ):
             get.side_effect = [BookOrbitError('unavailable'), {'pageCount': 200}]
             self.assertEqual(await client.enrich_activity(self.activity), self.activity)
@@ -139,10 +139,10 @@ class MonitorTests(unittest.IsolatedAsyncioTestCase):
         updated = replace(activity, percentage=26, updated_at=now - timedelta(seconds=1))
         statuses: list[Status] = []
         with (
-            patch('bookorbit_rpc.service.create_provider') as server_class,
-            patch('bookorbit_rpc.service.DiscordClient') as discord_class,
+            patch('bookbeacon.service.create_provider') as server_class,
+            patch('bookbeacon.service.DiscordClient') as discord_class,
             patch.object(RetryBackoff, 'ready', return_value=True),
-            patch('bookorbit_rpc.service.asyncio.sleep', new_callable=AsyncMock) as sleep,
+            patch('bookbeacon.service.asyncio.sleep', new_callable=AsyncMock) as sleep,
         ):
             server = server_class.return_value
             server.authenticate = AsyncMock()

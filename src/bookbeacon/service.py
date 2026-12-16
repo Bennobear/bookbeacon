@@ -20,6 +20,7 @@ from .providers.registry import create_provider
 from .reading import presence_payload, select_recent
 
 logger = logging.getLogger('RPC')
+# Existing Discord application asset key; keep it when renaming the application.
 LOGO_ASSET = 'bookorbit_rpc'
 
 

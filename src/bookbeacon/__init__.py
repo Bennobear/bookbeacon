@@ -2,7 +2,7 @@ from importlib.metadata import PackageNotFoundError, version
 from typing import Any
 
 try:
-    __version__ = version('bookorbit-rpc')
+    __version__ = version('bookbeacon')
 except PackageNotFoundError:
     __version__ = '0.2.2'
 

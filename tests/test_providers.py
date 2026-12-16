@@ -9,18 +9,18 @@ from unittest.mock import AsyncMock, MagicMock, patch
 
 import aiohttp
 
-from bookorbit_rpc.config import Settings, load_config, save_config
-from bookorbit_rpc.models import MediaType, ReadingActivity
-from bookorbit_rpc.provider_catalog import PROVIDERS
-from bookorbit_rpc.providers.audiobookshelf import AudiobookshelfProvider
-from bookorbit_rpc.providers.base import ProviderError
-from bookorbit_rpc.providers.bookorbit import BookOrbitClient
-from bookorbit_rpc.providers.calibre import CalibreProvider
-from bookorbit_rpc.providers.grimmory import GrimmoryProvider
-from bookorbit_rpc.providers.http import HTTPProvider, percentage, segment, timestamp
-from bookorbit_rpc.providers.kavita import KavitaProvider
-from bookorbit_rpc.providers.komga import KomgaProvider
-from bookorbit_rpc.providers.registry import FACTORIES, create_provider
+from bookbeacon.config import Settings, load_config, save_config
+from bookbeacon.models import MediaType, ReadingActivity
+from bookbeacon.provider_catalog import PROVIDERS
+from bookbeacon.providers.audiobookshelf import AudiobookshelfProvider
+from bookbeacon.providers.base import ProviderError
+from bookbeacon.providers.bookorbit import BookOrbitClient
+from bookbeacon.providers.calibre import CalibreProvider
+from bookbeacon.providers.grimmory import GrimmoryProvider
+from bookbeacon.providers.http import HTTPProvider, percentage, segment, timestamp
+from bookbeacon.providers.kavita import KavitaProvider
+from bookbeacon.providers.komga import KomgaProvider
+from bookbeacon.providers.registry import FACTORIES, create_provider
 
 
 class SettingsTests(unittest.TestCase):
@@ -337,7 +337,7 @@ class ProviderTests(unittest.IsolatedAsyncioTestCase):
             self.assertEqual(await provider.cached_object('/api/items/test'), {'media': {}})
             request.assert_awaited_once()
 
-    @patch.dict('os.environ', {'BOOKORBIT_RPC_API_DEBUG': '0'})
+    @patch.dict('os.environ', {'BOOKBEACON_API_DEBUG': '0'})
     async def test_http_failure_does_not_disclose_response_or_token(self):
         session = MagicMock()
         response = session.request.return_value.__aenter__.return_value

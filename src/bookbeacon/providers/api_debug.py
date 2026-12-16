@@ -50,7 +50,7 @@ def redact(value: Any) -> Any:
 
 class APITracer:
     def __init__(self) -> None:
-        self.enabled = os.getenv('BOOKORBIT_RPC_API_DEBUG') == '1'
+        self.enabled = os.getenv('BOOKBEACON_API_DEBUG', os.getenv('BOOKORBIT_RPC_API_DEBUG')) == '1'
         self.logger = logging.getLogger('RPC.API')
 
         if not self.enabled or self.logger.handlers:
