@@ -42,7 +42,7 @@ It runs locally alongside Discord. No Discord user token, extra metadata API key
 
 | Provider | Authentication | Initial validation |
 | --- | --- | --- |
-| BookOrbit | User API key | Reading smoke test passed |
+| [BookOrbit](https://bookorbit.app/) | User API key | Reading smoke test passed |
 | [Komga](https://komga.org/) | User API key | Reading smoke test passed |
 | [Kavita](https://www.kavitareader.com/) | User Auth Key | Reading smoke test passed |
 | [Grimmory](https://grimmory.org/) | Username and password | EPUB smoke test passed |
