@@ -55,8 +55,14 @@ def get_default_paths() -> tuple[str, str]:
 def load_config(path: str, overrides: list[str] | None = None) -> SectionProxy:
     parser = ConfigParser(defaults=DEFAULTS, interpolation=None)
     target = Path(path)
-    if target == Path(get_default_paths()[0]) and not target.exists():
-        target = _config_root(legacy=True) / 'bookorbit_rpc.ini'
+    if target.name == 'bookbeacon.ini' and not target.exists():
+        try:
+            default_path = Path(get_default_paths()[0])
+        except RuntimeError:
+            # Explicit paths must work even when no home directory is available.
+            default_path = None
+        if target == default_path:
+            target = _config_root(legacy=True) / 'bookorbit_rpc.ini'
     parser.read(target, encoding='utf-8')
     config = parser['DEFAULT']
     config.pop('show_bookorbit_logo', None)

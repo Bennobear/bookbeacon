@@ -27,6 +27,15 @@ It runs locally alongside Discord. No Discord user token, extra metadata API key
 - Automatic reconnection, rotating logs, system tray integration and Windows sign-in startup.
 - Desktop GUI and command-line mode; support for Windows, macOS and Linux.
 
+## Screenshots
+
+<div align="center">
+  <img alt="BookBeacon RPC desktop interface" src="images/docs/bookbeacon_rpc_gui.png" width="800">
+  <p><strong>Desktop application</strong></p>
+  <img alt="BookBeacon reading activity in Discord Rich Presence" src="images/docs/bookbeacon_rpc_reading.png" width="400">
+  <p><strong>Discord Rich Presence</strong></p>
+</div>
+
 ## Supported servers
 
 | Provider | Authentication | Initial validation |

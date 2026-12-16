@@ -46,6 +46,19 @@ class RebrandTests(unittest.TestCase):
                     custom = load_config(str(base / 'custom.ini'))
                     self.assertEqual(custom['provider'], 'bookorbit')
 
+    def test_explicit_config_without_home_directory(self) -> None:
+        with TemporaryDirectory() as directory:
+            base = Path(directory)
+            existing = base / 'settings.ini'
+            existing.write_text('[DEFAULT]\nprovider=komga\n', encoding='utf-8')
+            with (
+                patch.dict('os.environ', {}, clear=True),
+                patch('bookbeacon.config.Path.home', side_effect=RuntimeError('No home')),
+            ):
+                self.assertEqual(load_config(str(existing))['provider'], 'komga')
+                self.assertEqual(load_config(str(base / 'missing.ini'))['provider'], 'bookorbit')
+                self.assertEqual(load_config(str(base / 'bookbeacon.ini'))['provider'], 'bookorbit')
+
     def test_debug_flag_precedence(self) -> None:
         # Suppress file creation; this test only checks environment flag resolution.
         with patch('bookbeacon.providers.api_debug.logging.getLogger') as logger:
