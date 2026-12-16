@@ -1,25 +1,25 @@
 name: Feature Request
-description: Suggest a new feature or improvement for BookOrbit RPC.
+description: Suggest a new feature or improvement for BookBeacon.
 labels: ["enhancement"]
 body:
   - type: markdown
     attributes:
       value: |
-        Have an idea to improve BookOrbit RPC? We'd love to hear it.
+        Have an idea to improve BookBeacon? We'd love to hear it.
 
         Please check existing issues before submitting a request and review
-        our [Contributing Guidelines](https://github.com/Bennobear/bookorbit-rpc/blob/main/CONTRIBUTING.md)
+        our [Contributing Guidelines](https://github.com/Bennobear/bookbeacon/blob/main/CONTRIBUTING.md)
         if you plan to contribute an implementation.
 
   - type: dropdown
     id: category
     attributes:
       label: Feature Category
-      description: Which part of BookOrbit RPC would this improve?
+      description: Which part of BookBeacon would this improve?
       options:
         - Discord Rich Presence
-        - BookOrbit Integration
-        - Reading Activity and Progress
+        - Reading Server Integration
+        - Reading and Listening Activity
         - Book Covers and Metadata
         - User Interface
         - Configuration and Privacy

@@ -1,5 +1,4 @@
 import logging
-import os
 import sys
 from pathlib import Path
 from queue import Empty, Queue
@@ -11,6 +10,7 @@ from PySide6.QtNetwork import QLocalServer, QLocalSocket
 from PySide6.QtWidgets import (
     QApplication,
     QCheckBox,
+    QComboBox,
     QFormLayout,
     QGroupBox,
     QHBoxLayout,
@@ -33,6 +33,7 @@ from PySide6.QtWidgets import (
 from . import __version__
 from .config import DEFAULTS, Settings, get_default_paths, load_config, save_config
 from .instance import AlreadyRunningError, InstanceLock, activation_name
+from .provider_catalog import PROVIDERS
 from .service import Status
 from .startup import get_startup_status, set_startup_status, startup_supported
 from .updates import PROJECT_URL, RELEASES_URL, latest_release
@@ -53,7 +54,7 @@ class UpdateChecker(QThread):
 class RPCWindow(QMainWindow):
     def __init__(self) -> None:
         super().__init__()
-        self.setWindowTitle(f'BookOrbit RPC v{__version__}')
+        self.setWindowTitle(f'BookBeacon v{__version__}')
         self.resize(850, 530)
         self.setMinimumSize(780, 500)
         self.ini_path, self.log_path = get_default_paths()
@@ -163,22 +164,39 @@ class RPCWindow(QMainWindow):
             column.setSpacing(6)
             columns.addLayout(column, 1)
         layout.addLayout(columns, 1)
-        connection = self._section('Bookorbit Settings')
+        connection = self._section('Reading Server Settings')
         form = QFormLayout(connection)
         form.setContentsMargins(0, 0, 0, 0)
         form.setVerticalSpacing(5)
-        self._entry(form, 'bookorbit_host', 'Server URL').setPlaceholderText(
-            'http://localhost:3000'
-        )
-        key = self._entry(form, 'bookorbit_api_key', 'API key')
-        key.setEchoMode(QLineEdit.EchoMode.Password)
-        reveal = QCheckBox('Show API key')
-        reveal.toggled.connect(
-            lambda checked: key.setEchoMode(
+        self.provider_combo = QComboBox()
+        for provider_id, definition in PROVIDERS.items():
+            self.provider_combo.addItem(definition.name, provider_id)
+        self.provider_id = self.config.get('provider', 'bookorbit')
+        if self.provider_id not in PROVIDERS:
+            self.provider_id = 'bookorbit'
+        self.provider_combo.setCurrentIndex(self.provider_combo.findData(self.provider_id))
+        form.addRow('Provider', self.provider_combo)
+        self.host_entry = QLineEdit()
+        form.addRow(QLabel('Server URL'))
+        form.addRow(self.host_entry)
+        self.username_label = QLabel('Username')
+        self.username_entry = QLineEdit()
+        form.addRow(self.username_label)
+        form.addRow(self.username_entry)
+        self.secret_label = QLabel('API key')
+        self.secret_entry = QLineEdit()
+        self.secret_entry.setEchoMode(QLineEdit.EchoMode.Password)
+        form.addRow(self.secret_label)
+        form.addRow(self.secret_entry)
+        self.reveal_secret = QCheckBox('Show API key')
+        self.reveal_secret.toggled.connect(
+            lambda checked: self.secret_entry.setEchoMode(
                 QLineEdit.EchoMode.Normal if checked else QLineEdit.EchoMode.Password
             )
         )
-        form.addRow(reveal)
+        form.addRow(self.reveal_secret)
+        self._load_provider_fields()
+        self.provider_combo.currentIndexChanged.connect(self._provider_changed)
         left.addWidget(connection)
         status = self._section('Connection Status')
         status_layout = QFormLayout(status)
@@ -186,7 +204,8 @@ class RPCWindow(QMainWindow):
         status_layout.setVerticalSpacing(4)
         self.server_label = QLabel('Disconnected')
         self.discord_label = QLabel('Disconnected')
-        status_layout.addRow('BookOrbit', self.server_label)
+        self.server_name = QLabel(PROVIDERS[self.provider_id].name)
+        status_layout.addRow(self.server_name, self.server_label)
         status_layout.addRow('Discord', self.discord_label)
         left.addWidget(status)
         activity = self._section('Reading Activity')
@@ -233,8 +252,15 @@ class RPCWindow(QMainWindow):
         self._check(
             artwork_layout,
             'use_openlibrary',
-            'Allow Open Library cover lookup',
-            'Shares the book ISBN with a public cover service via Discord.',
+            'Allow Open Library metadata lookup',
+            'Uses the ISBN to look up public artwork, book links and page counts.',
+        )
+        self._check(
+            artwork_layout,
+            'use_metadata_fallback',
+            'Allow additional metadata lookup',
+            'Requires Open Library lookup. Sends audiobook ASINs to Audnexus and, '
+            'when title and author are shown, searches Open Library by title and author.',
         )
         center.addWidget(artwork)
         center.addWidget(activity)
@@ -256,7 +282,7 @@ class RPCWindow(QMainWindow):
         application_layout = QVBoxLayout(application)
         application_layout.setContentsMargins(0, 0, 0, 0)
         application_layout.setSpacing(7)
-        self.startup_check = QCheckBox('Open BookOrbit RPC on Startup')
+        self.startup_check = QCheckBox('Open BookBeacon on Startup')
         self.startup_check.setEnabled(startup_supported())
         try:
             self.startup_check.setChecked(get_startup_status())
@@ -327,7 +353,7 @@ class RPCWindow(QMainWindow):
         help_menu.addAction('Release notes', lambda: QDesktopServices.openUrl(QUrl(RELEASES_URL)))
         help_menu.addAction('Check for updates', lambda: self._check_updates())
         help_menu.addAction('Open configuration folder', self._open_folder)
-        help_menu.addAction('About BookOrbit RPC', self._about)
+        help_menu.addAction('About BookBeacon', self._about)
         self._privacy_changed(privacy.isChecked())
 
     def _startup_changed(self, enabled: bool) -> None:
@@ -355,7 +381,7 @@ class RPCWindow(QMainWindow):
 
     def _open_file(self, path: str) -> None:
         if not Path(path).is_file():
-            QMessageBox.information(self, 'BookOrbit RPC', 'The file does not exist yet.')
+            QMessageBox.information(self, 'BookBeacon', 'The file does not exist yet.')
             return
         QDesktopServices.openUrl(QUrl.fromLocalFile(path))
 
@@ -366,6 +392,7 @@ class RPCWindow(QMainWindow):
             'show_reading_progress',
             'show_book_cover',
             'use_openlibrary',
+            'use_metadata_fallback',
         ):
             self.checks[key].setEnabled(not hidden)
 
@@ -377,7 +404,7 @@ class RPCWindow(QMainWindow):
         self.setWindowIcon(icon)
         self.tray = QSystemTrayIcon(icon, self)
         menu = QMenu(self)
-        menu.addAction('Open BookOrbit RPC', self._show_window)
+        menu.addAction('Open BookBeacon', self._show_window)
         self.tray_connect = menu.addAction('Connect', self._toggle)
         menu.addSeparator()
         menu.addAction('Quit', self._quit)
@@ -399,7 +426,44 @@ class RPCWindow(QMainWindow):
         self.raise_()
         self.activateWindow()
 
+    def _load_provider_fields(self) -> None:
+        definition = PROVIDERS[self.provider_id]
+        prefix = self.provider_id
+        self.host_entry.setText(self.config[f'{prefix}_host'])
+        self.host_entry.setPlaceholderText(definition.placeholder)
+        self.username_label.setVisible(definition.password_auth)
+        self.username_entry.setVisible(definition.password_auth)
+        self.username_entry.setText(
+            self.config[f'{prefix}_username'] if definition.password_auth else ''
+        )
+        label = 'Password' if definition.password_auth else 'API key'
+        self.secret_label.setText(label)
+        self.reveal_secret.setChecked(False)
+        self.reveal_secret.setText(f'Show {label.lower()}')
+        key = 'password' if definition.password_auth else 'api_key'
+        self.secret_entry.setText(self.config[f'{prefix}_{key}'])
+
+    def _store_provider_fields(self) -> None:
+        prefix = self.provider_id
+        self.config['provider'] = prefix
+        self.config[f'{prefix}_host'] = self.host_entry.text().strip()
+        if PROVIDERS[prefix].password_auth:
+            self.config[f'{prefix}_username'] = self.username_entry.text().strip()
+            self.config[f'{prefix}_password'] = self.secret_entry.text()
+        else:
+            self.config[f'{prefix}_api_key'] = self.secret_entry.text().strip()
+
+    def _provider_changed(self, index: int) -> None:
+        provider_id = self.provider_combo.itemData(index)
+        if not isinstance(provider_id, str) or provider_id not in PROVIDERS:
+            return
+        self._store_provider_fields()
+        self.provider_id = provider_id
+        self._load_provider_fields()
+        self.server_name.setText(PROVIDERS[provider_id].name)
+
     def _save(self) -> None:
+        self._store_provider_fields()
         for key, entry in self.inputs.items():
             self.config[key] = entry.text().strip()
         for key, check in self.checks.items():
@@ -414,7 +478,7 @@ class RPCWindow(QMainWindow):
             self._save()
             QMessageBox.information(
                 self,
-                'BookOrbit RPC',
+                'BookBeacon',
                 'Settings saved. Reconnect to apply.' if self.worker.running else 'Settings saved.',
             )
         except (ValueError, OSError) as exc:
@@ -442,7 +506,7 @@ class RPCWindow(QMainWindow):
     def _display_status(self, status: Status) -> None:
         self.server_label.setText('Connected' if status.server else 'Disconnected')
         self.discord_label.setText('Connected' if status.discord else 'Disconnected')
-        self.tray.setToolTip(f'BookOrbit RPC — {status.message}')
+        self.tray.setToolTip(f'BookBeacon — {status.message}')
         if self.minimize_on_connect:
             self.minimize_on_connect = False
             if status.server and status.discord and self.tray.isVisible() and not self.quitting:
@@ -450,9 +514,11 @@ class RPCWindow(QMainWindow):
         activity = status.activity
         self.book_title.setText(activity.title if activity else 'No recent reading activity')
         self.author.setText(activity.author if activity else '')
-        self.progress.setVisible(activity is not None)
+        has_progress = activity is not None and activity.percentage is not None
+        self.progress.setVisible(has_progress)
         if activity:
-            self.progress.setValue(round(activity.percentage))
+            if activity.percentage is not None:
+                self.progress.setValue(round(activity.percentage))
             self.last_sync.setText(
                 'Last sync: ' + activity.updated_at.astimezone().strftime('%H:%M:%S')
             )
@@ -470,6 +536,7 @@ class RPCWindow(QMainWindow):
                 self._display_status(self.statuses.get_nowait())
             except Empty:
                 break
+        self.provider_combo.setEnabled(not self.worker.running)
         if not self.worker.running:
             self.minimize_on_connect = False
             self.connect_button.setEnabled(True)
@@ -514,8 +581,8 @@ class RPCWindow(QMainWindow):
     def _about(self) -> None:
         QMessageBox.about(
             self,
-            'About BookOrbit RPC',
-            f'BookOrbit RPC v{__version__}\nDiscord Rich Presence for BookOrbit.\n\n'
+            'About BookBeacon',
+            f'BookBeacon v{__version__}\nDiscord Rich Presence for readers and listeners.\n\n'
             'Based on Jellyfin RPC by Ken Sible.\n' + PROJECT_URL,
         )
 
@@ -568,9 +635,11 @@ def _run_window(app: QApplication, startup_launch: bool) -> int:
 
     server.newConnection.connect(activate)
     window.show()
-    if window.config['bookorbit_host'] and (
-        window.config['bookorbit_api_key'] or os.getenv('BOOKORBIT_API_KEY')
-    ):
+    try:
+        Settings.from_config(window.config)
+    except ValueError:
+        pass
+    else:
         window.minimize_on_connect = (
             startup_launch
             and window.config.getboolean('start_minimized', fallback=False)
@@ -586,7 +655,7 @@ def _run_window(app: QApplication, startup_launch: bool) -> int:
 def main() -> None:
     startup_launch = '--startup' in sys.argv[1:]
     app = QApplication([arg for arg in sys.argv if arg != '--startup'])
-    app.setApplicationName('BookOrbit RPC')
+    app.setApplicationName('BookBeacon')
     app.setApplicationVersion(__version__)
     app.setQuitOnLastWindowClosed(False)
     try:
@@ -594,10 +663,10 @@ def main() -> None:
             result = _run_window(app, startup_launch)
     except AlreadyRunningError:
         if not startup_launch and not _activate_existing():
-            QMessageBox.information(None, 'BookOrbit RPC', 'BookOrbit RPC is already running.')
+            QMessageBox.information(None, 'BookBeacon', 'BookBeacon is already running.')
         return
     except OSError as exc:
-        QMessageBox.warning(None, 'BookOrbit RPC', str(exc))
+        QMessageBox.warning(None, 'BookBeacon', str(exc))
         return
     sys.exit(result)
 

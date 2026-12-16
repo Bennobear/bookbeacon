@@ -8,11 +8,11 @@ from unittest.mock import AsyncMock, patch
 
 import aiohttp
 
-from bookorbit_rpc.bookorbit import BookOrbitClient, BookOrbitError
-from bookorbit_rpc.config import Settings
-from bookorbit_rpc.instance import AlreadyRunningError, InstanceLock
-from bookorbit_rpc.reading import ReadingActivity, parse_activity, presence_payload
-from bookorbit_rpc.service import RetryBackoff, Status, monitor
+from bookbeacon.bookorbit import BookOrbitClient, BookOrbitError
+from bookbeacon.config import Settings
+from bookbeacon.instance import AlreadyRunningError, InstanceLock
+from bookbeacon.reading import ReadingActivity, parse_activity, presence_payload
+from bookbeacon.service import LOGO_ASSET, RetryBackoff, Status, monitor, reading_payload
 
 
 class InstanceTests(unittest.TestCase):
@@ -122,13 +122,29 @@ class MetadataTests(unittest.IsolatedAsyncioTestCase):
         client = BookOrbitClient(self.session, self.settings)
         with (
             patch.object(client, '_get', new_callable=AsyncMock) as get,
-            patch('bookorbit_rpc.bookorbit.monotonic', side_effect=[100, 110, 131]),
+            patch('bookbeacon.providers.bookorbit.monotonic', side_effect=[100, 110, 131]),
         ):
             get.side_effect = [BookOrbitError('unavailable'), {'pageCount': 200}]
             self.assertEqual(await client.enrich_activity(self.activity), self.activity)
             self.assertEqual(await client.enrich_activity(self.activity), self.activity)
             self.assertEqual((await client.enrich_activity(self.activity)).page_count, 200)
             self.assertEqual(get.await_count, 2)
+
+
+class CoverPayloadTests(unittest.TestCase):
+    def test_resolved_cover_and_privacy(self) -> None:
+        settings = Settings('http://localhost:3000', 'test-key', '123', use_openlibrary=True)
+        cover = 'https://covers.openlibrary.org/b/id/123-L.jpg?default=false'
+        activity = ReadingActivity(42, 'Book', 'Author', 25, datetime.now(UTC), cover_url=cover)
+        self.assertEqual(reading_payload(activity, settings)['large_image'], cover)
+        for private in (
+            replace(settings, show_generic_status=True),
+            replace(settings, show_book_cover=False),
+            replace(settings, use_openlibrary=False),
+        ):
+            self.assertEqual(reading_payload(activity, private)['large_image'], LOGO_ASSET)
+        missing = replace(activity, cover_url=None, isbn='9780316383110')
+        self.assertEqual(reading_payload(missing, settings)['large_image'], LOGO_ASSET)
 
 
 class MonitorTests(unittest.IsolatedAsyncioTestCase):
@@ -139,10 +155,10 @@ class MonitorTests(unittest.IsolatedAsyncioTestCase):
         updated = replace(activity, percentage=26, updated_at=now - timedelta(seconds=1))
         statuses: list[Status] = []
         with (
-            patch('bookorbit_rpc.service.BookOrbitClient') as server_class,
-            patch('bookorbit_rpc.service.DiscordClient') as discord_class,
+            patch('bookbeacon.service.create_provider') as server_class,
+            patch('bookbeacon.service.DiscordClient') as discord_class,
             patch.object(RetryBackoff, 'ready', return_value=True),
-            patch('bookorbit_rpc.service.asyncio.sleep', new_callable=AsyncMock) as sleep,
+            patch('bookbeacon.service.asyncio.sleep', new_callable=AsyncMock) as sleep,
         ):
             server = server_class.return_value
             server.authenticate = AsyncMock()

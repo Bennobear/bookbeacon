@@ -1,13 +1,16 @@
 [project]
-name = "bookorbit-rpc"
-version = "0.2.2"
-description = "Discord Rich Presence for BookOrbit reading activity"
+name = "bookbeacon"
+version = "0.3.0"
+description = "Discord Rich Presence for readers and listeners"
 readme = "README.md"
 license = { file = "LICENSE" }
-authors = [{ name = "BookOrbit RPC Contributors" }]
+authors = [{ name = "BookBeacon Contributors" }]
 requires-python = ">=3.12"
 keywords = [
+    "bookbeacon",
     "bookorbit",
+    "audiobooks",
+    "comics",
     "discord",
     "rich-presence",
     "rpc",
@@ -40,8 +43,8 @@ dev = [
 ]
 
 [project.scripts]
-bookorbit-rpc = "bookorbit_rpc.main:main"
-bookorbit-rpc-gui = "bookorbit_rpc.app:main"
+bookbeacon = "bookbeacon.main:main"
+bookbeacon-gui = "bookbeacon.app:main"
 
 [tool.ruff]
 line-length = 100
@@ -66,7 +69,7 @@ untyped_calls_exclude = ["pypresence"]
 allow-direct-references = true
 
 [tool.hatch.build.targets.wheel]
-packages = ["src/bookorbit_rpc"]
+packages = ["src/bookbeacon"]
 
 [build-system]
 requires = ["hatchling>=1.33.0"]

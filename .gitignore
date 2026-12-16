@@ -8,3 +8,9 @@ __pycache__/
 *.pyc
 build/
 dist/
+
+# API development logs
+api-debug.log*
+
+# Local metadata lookup fixture
+openlibrary-test.json

@@ -39,7 +39,7 @@ jobs:
 
           version="${tag#v}"
 
-          if [[ ! "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+          if [[ ! "$tag" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
             echo "Invalid release version: $version"
             exit 1
           fi
@@ -51,13 +51,15 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           TAG: ${{ steps.release.outputs.tag }}
+          VERSION: ${{ steps.release.outputs.version }}
         run: |
+          set -euo pipefail
           mkdir -p "$RUNNER_TEMP/packages"
 
           gh release download "$TAG" \
             --repo "$GITHUB_REPOSITORY" \
-            --pattern "*-macos-amd64.dmg" \
-            --pattern "*-macos-arm64.dmg" \
+            --pattern "BookBeacon-${VERSION}-macos-amd64.dmg" \
+            --pattern "BookBeacon-${VERSION}-macos-arm64.dmg" \
             --dir "$RUNNER_TEMP/packages"
 
       - name: Generate Homebrew Cask
@@ -66,12 +68,15 @@ jobs:
         run: |
           set -euo pipefail
 
+          test -s "$RUNNER_TEMP/packages/BookBeacon-${VERSION}-macos-amd64.dmg"
+          test -s "$RUNNER_TEMP/packages/BookBeacon-${VERSION}-macos-arm64.dmg"
+
           intel_sha=$(sha256sum \
-            "$RUNNER_TEMP/packages/BookOrbit-rpc-${VERSION}-macos-amd64.dmg" \
+            "$RUNNER_TEMP/packages/BookBeacon-${VERSION}-macos-amd64.dmg" \
             | cut -d ' ' -f 1)
 
           arm_sha=$(sha256sum \
-            "$RUNNER_TEMP/packages/BookOrbit-rpc-${VERSION}-macos-arm64.dmg" \
+            "$RUNNER_TEMP/packages/BookBeacon-${VERSION}-macos-arm64.dmg" \
             | cut -d ' ' -f 1)
 
           test "${#intel_sha}" -eq 64
@@ -79,36 +84,49 @@ jobs:
 
           mkdir -p Casks
 
-          cat > Casks/bookorbit-rpc.rb <<EOF
-          cask "bookorbit-rpc" do
+          cat > Casks/bookbeacon.rb <<EOF
+          cask "bookbeacon" do
             arch arm: "arm64", intel: "amd64"
 
             version "${VERSION}"
             sha256 arm:   "${arm_sha}",
                    intel: "${intel_sha}"
 
-            url "https://github.com/Bennobear/bookorbit-rpc/releases/download/v#{version}/BookOrbit-rpc-#{version}-macos-#{arch}.dmg"
-            name "BookOrbit RPC"
-            desc "Discord Rich Presence for BookOrbit"
-            homepage "https://github.com/Bennobear/bookorbit-rpc"
+            url "https://github.com/Bennobear/bookbeacon/releases/download/v#{version}/BookBeacon-#{version}-macos-#{arch}.dmg"
+            name "BookBeacon"
+            desc "Discord Rich Presence for readers and listeners"
+            homepage "https://github.com/Bennobear/bookbeacon"
 
-            app "BookOrbit RPC.app"
+            app "BookBeacon.app"
           end
           EOF
+
+          # Retire the old token only after both release packages are available.
+          if [[ -f cask_renames.json ]]; then
+            jq '. + {"bookorbit-rpc": "bookbeacon"}' cask_renames.json > cask_renames.json.tmp
+          else
+            jq -n '{"bookorbit-rpc": "bookbeacon"}' > cask_renames.json.tmp
+          fi
+          mv cask_renames.json.tmp cask_renames.json
+          ruby -c Casks/bookbeacon.rb
 
       - name: Publish Homebrew Cask
         env:
           VERSION: ${{ steps.release.outputs.version }}
         run: |
+          set -euo pipefail
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
 
-          git add Casks/bookorbit-rpc.rb
+          git add Casks/bookbeacon.rb cask_renames.json
+          if [[ -f Casks/bookorbit-rpc.rb ]]; then
+            git rm Casks/bookorbit-rpc.rb
+          fi
 
           if git diff --cached --quiet; then
             echo "Homebrew Cask is already up to date."
             exit 0
           fi
 
-          git commit -m "chore: update BookOrbit RPC to v${VERSION}"
+          git commit -m "chore: update BookBeacon to v${VERSION}"
           git push origin main

@@ -17,7 +17,7 @@ def lock_path() -> Path:
 
 def activation_name() -> str:
     digest = sha256(str(lock_path().resolve()).encode()).hexdigest()[:24]
-    return f'bookorbit-rpc-{digest}'
+    return f'bookbeacon-{digest}'
 
 
 class InstanceLock:
@@ -44,7 +44,7 @@ class InstanceLock:
         except OSError as exc:
             stream.close()
             if exc.errno in (errno.EACCES, errno.EAGAIN, errno.EDEADLK):
-                raise AlreadyRunningError('BookOrbit RPC is already running.') from None
+                raise AlreadyRunningError('BookBeacon is already running.') from None
             raise
         self._file = stream
         return self

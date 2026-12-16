@@ -1,18 +1,18 @@
 name: Bug Report
-description: Report a bug or unexpected behavior in BookOrbit RPC.
+description: Report a bug or unexpected behavior in BookBeacon.
 labels: ["bug"]
 body:
   - type: markdown
     attributes:
       value: |
-        Thank you for reporting an issue with BookOrbit RPC.
+        Thank you for reporting an issue with BookBeacon.
         Please provide the information below to help reproduce and diagnose the problem.
 
   - type: dropdown
     id: os
     attributes:
       label: Operating System
-      description: Which operating system are you running BookOrbit RPC on?
+      description: Which operating system are you running BookBeacon on?
       options:
         - Windows
         - macOS
@@ -32,17 +32,32 @@ body:
   - type: input
     id: rpc-version
     attributes:
-      label: BookOrbit RPC Version
-      description: Which version of BookOrbit RPC are you using?
-      placeholder: "e.g., 0.2.2"
+      label: BookBeacon Version
+      description: Which version of BookBeacon are you using?
+      placeholder: "e.g., 0.3.0"
+    validations:
+      required: true
+
+  - type: dropdown
+    id: provider
+    attributes:
+      label: Reading Server
+      options:
+        - BookOrbit
+        - Komga
+        - Kavita
+        - Grimmory
+        - Audiobookshelf
+        - Calibre Content Server
+        - Not applicable
     validations:
       required: true
 
   - type: input
     id: server-version
     attributes:
-      label: BookOrbit Server Version
-      description: Which version is your BookOrbit server running?
+      label: Reading Server Version
+      description: Which version is your reading server running?
       placeholder: "Server version"
     validations:
       required: false
@@ -50,7 +65,7 @@ body:
   - type: dropdown
     id: server-installation
     attributes:
-      label: BookOrbit Installation
+      label: Reading Server Installation
       options:
         - Docker
         - Unraid
@@ -64,9 +79,11 @@ body:
     id: reading-client
     attributes:
       label: Reading Client
-      description: Which client are you using to read your books?
+      description: Which client are you using to read or listen?
       options:
-        - BookOrbit Web Reader
+        - Server web reader/player
+        - Audiobookshelf mobile app
+        - KOReader
         - Apogee (iOS)
         - Kobo
         - Other
@@ -92,7 +109,7 @@ body:
   - type: dropdown
     id: installation-method
     attributes:
-      label: BookOrbit RPC Installation Method
+      label: BookBeacon Installation Method
       options:
         - Standalone application or installer
         - Running from source
@@ -114,9 +131,9 @@ body:
       label: Steps to Reproduce
       description: How can we reproduce the issue?
       placeholder: |
-        1. Open BookOrbit RPC.
-        2. Connect to BookOrbit and Discord.
-        3. Start reading a book.
+        1. Open BookBeacon.
+        2. Connect to your reading server and Discord.
+        3. Start reading or listening.
         4. Observe the issue.
     validations:
       required: false
@@ -137,9 +154,9 @@ body:
         Paste relevant log output below.
 
         Common log file locations:
-        - Windows: `%AppData%\BookOrbit RPC`
-        - macOS: `~/Library/Application Support/BookOrbit RPC`
-        - Linux: `~/.config/bookorbit-rpc`
+        - Windows: `%AppData%\BookBeacon`
+        - macOS: `~/Library/Application Support/BookBeacon`
+        - Linux: `~/.config/bookbeacon`
 
         Remove API keys, authentication tokens, private server addresses,
         and other sensitive information before submitting.

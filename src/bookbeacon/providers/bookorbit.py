@@ -1,19 +1,78 @@
 import asyncio
 import logging
+import re
 from dataclasses import replace
+from datetime import UTC, datetime
+from math import isfinite
 from time import monotonic
 from typing import Any
 
 import aiohttp
 
-from .config import Settings
-from .reading import ReadingActivity, book_metadata, parse_activity
+from ..config import Settings
+from ..models import ReadingActivity
+from .base import ProviderError
 
 logger = logging.getLogger('RPC')
 
 
-class BookOrbitError(RuntimeError):
+class BookOrbitError(ProviderError):
     pass
+
+
+def hardcover_url(identifier: object) -> str | None:
+    if not isinstance(identifier, (str, int)) or isinstance(identifier, bool):
+        return None
+    value = str(identifier).strip()
+    if re.fullmatch(r'[0-9]+', value) and int(value) > 0:
+        return f'https://hardcover.app/book/{value}'
+    if re.fullmatch(r'[A-Za-z0-9][A-Za-z0-9_-]*', value) and not value.isdigit():
+        return f'https://hardcover.app/books/{value}'
+    return None
+
+
+def book_metadata(book: dict[str, Any]) -> tuple[str | None, int | None]:
+    metadata = book.get('metadata')
+    if not isinstance(metadata, dict):
+        metadata = {}
+    url = hardcover_url(book.get('hardcoverId')) or hardcover_url(metadata.get('hardcoverId'))
+    pages = book.get('pageCount') or metadata.get('pageCount')
+    return url, pages if type(pages) is int and pages > 0 else None
+
+
+def parse_activity(book: dict[str, Any], progress: dict[str, Any]) -> ReadingActivity | None:
+    try:
+        timestamp = datetime.fromisoformat(progress['updatedAt'])
+        percent = float(progress['percentage'])
+        if timestamp.tzinfo is None or not isfinite(percent) or not 0 <= percent < 100:
+            return None
+        authors = ', '.join(a for a in book.get('authors', []) if isinstance(a, str))
+        url, pages = book_metadata(book)
+        # Only fixed-layout files have stable physical page positions. EPUB
+        # positions may use a reader-specific pagination unrelated to metadata.
+        files = book.get('files')
+        page = progress.get('pageNumber')
+        fixed_layout = isinstance(files, list) and any(
+            isinstance(file, dict)
+            and file.get('id') == progress.get('fileId')
+            and progress.get('fileId') is not None
+            and file.get('format') in ('pdf', 'cbz', 'cbr')
+            for file in files
+        )
+        page_number = page if fixed_layout and type(page) is int and page > 0 else None
+        return ReadingActivity(
+            int(book['id']),
+            book.get('title') or 'Unknown book',
+            authors,
+            percent,
+            timestamp.astimezone(UTC),
+            str(book.get('isbn13') or book.get('isbn10') or ''),
+            url,
+            pages,
+            page_number,
+        )
+    except (KeyError, TypeError, ValueError, OverflowError):
+        return None
 
 
 class BookOrbitClient:
@@ -21,7 +80,7 @@ class BookOrbitClient:
         self._settings = settings
         self._session = session
         self._base = settings.host + '/api/v1'
-        self._metadata_cache: dict[int, tuple[float, str | None, int | None]] = {}
+        self._metadata_cache: dict[int | str, tuple[float, str | None, int | None]] = {}
         self._headers = {
             'Authorization': f'Bearer {settings.api_key}',
             'Accept': 'application/json',

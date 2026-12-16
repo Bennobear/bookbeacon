@@ -2,8 +2,8 @@ import unittest
 from dataclasses import replace
 from datetime import UTC, datetime, timedelta
 
-from bookorbit_rpc.reading import ReadingActivity
-from bookorbit_rpc.service import ReadingSession
+from bookbeacon.reading import ReadingActivity
+from bookbeacon.service import ReadingSession
 
 
 class ReadingSessionTests(unittest.TestCase):

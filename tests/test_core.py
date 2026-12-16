@@ -6,9 +6,9 @@ from tempfile import TemporaryDirectory
 from unittest.mock import patch, Mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'src'))
-from bookorbit_rpc.config import CLIENT_ID, Settings, load_config
-from bookorbit_rpc.reading import ReadingActivity, presence_payload, select_recent
-from bookorbit_rpc.updates import latest_release
+from bookbeacon.config import CLIENT_ID, Settings, load_config
+from bookbeacon.reading import ReadingActivity, presence_payload, select_recent
+from bookbeacon.updates import latest_release
 
 
 class CoreTests(unittest.TestCase):
@@ -37,8 +37,8 @@ class CoreTests(unittest.TestCase):
             self.assertEqual(settings.client_id, CLIENT_ID)
             self.assertEqual(settings.polling_rate, 5)
 
-    @patch('bookorbit_rpc.updates.__version__', '1.2.3')
-    @patch('bookorbit_rpc.updates.requests.get')
+    @patch('bookbeacon.updates.__version__', '1.2.3')
+    @patch('bookbeacon.updates.requests.get')
     def test_release(self, get):
         response = Mock(status_code=200)
         get.return_value = response

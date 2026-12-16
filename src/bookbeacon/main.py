@@ -81,7 +81,9 @@ def start_discord_rpc(
 
 def main() -> None:
     ini, log = get_default_paths()
-    parser = argparse.ArgumentParser(description='BookOrbit Discord Rich Presence')
+    parser = argparse.ArgumentParser(
+        description='BookBeacon — Discord Rich Presence for readers and listeners'
+    )
     parser.add_argument('-i', '--ini-path', default=ini)
     parser.add_argument('-l', '--log-path', default=log)
     parser.add_argument('-o', '--override', action='append')

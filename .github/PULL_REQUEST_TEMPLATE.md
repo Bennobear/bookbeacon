@@ -28,7 +28,7 @@
 
 <!-- Describe how you tested your changes. -->
 
-- [ ] Tested locally with BookOrbit and Discord, where applicable.
+- [ ] Tested locally with the affected reading server and Discord, where applicable.
 - [ ] Verified reading activity and progress, where applicable.
 - [ ] Added or updated unit tests, where applicable.
 - [ ] Included screenshots for user interface changes.
