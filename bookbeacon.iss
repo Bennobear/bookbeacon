@@ -1,5 +1,5 @@
 #ifndef MyAppVersion
-  #define MyAppVersion "0.2.2"
+  #define MyAppVersion "0.3.0"
 #endif
 #ifndef MyAppArchitectures
   #define MyAppArchitectures "x64compatible"

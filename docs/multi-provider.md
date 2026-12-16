@@ -1,6 +1,6 @@
-# Multi-provider development branch
+# Provider implementation notes
 
-BookBeacon is the continuation of BookOrbit RPC 0.2.2. All six adapters have passed initial live-server smoke tests on Windows; Audiobookshelf reading and listening were tested separately. The rebranded build is not yet a public release. The version and existing Discord application ID are retained until release preparation.
+BookBeacon is the continuation of BookOrbit RPC 0.2.2. All six adapters have passed initial live-server smoke tests on Windows; Audiobookshelf reading and listening were tested separately. BookBeacon 0.3.0 retains the existing Discord application ID.
 
 ## Architecture
 
@@ -102,7 +102,7 @@ uv run python -m unittest discover -s tests -v
 .\check.ps1 -Fix -Run
 ```
 
-`tests/test_providers.py` uses synthetic responses based on researched schemas. `tests/test_provider_http.py` uses an actual aiohttp client against a local fixture server. These tests check our code, not the upstream server implementations. Run all standard lint/type checks and Windows/macOS/Linux GUI tests before merging. Dependency versions remain unchanged; the lockfile root package name now matches BookBeacon. Initial live smoke tests are distinct from the exhaustive checklist below.
+`tests/test_providers.py` uses synthetic responses based on researched schemas. `tests/test_provider_http.py` uses an actual aiohttp client against a local fixture server. These tests check our code, not the upstream server implementations. Run all standard lint/type checks and Windows/macOS/Linux GUI tests before merging. Initial live smoke tests are distinct from the exhaustive checklist below.
 
 For each real server, use a non-admin test account and a small library:
 
@@ -116,4 +116,4 @@ For each real server, use a non-admin test account and a small library:
 - [ ] Test external reading clients, including KOReader and native Kobo synchronization where supported.
 - [ ] Verify GUI provider switching preserves the appropriate credential fields; restart and reconnect.
 
-No provider can guarantee live presence when the reading device does not synchronize in time. Native Kobo and KOReader behavior must be measured independently. The Discord application name must be changed in the Discord Developer Portal; the existing ID and asset key remain compatible. See [the rebrand migration notes](rebrand.md).
+No provider can guarantee live presence when the reading device does not synchronize in time. Native Kobo and KOReader behavior must be measured independently. The existing Discord application ID and artwork asset key are retained for compatibility. See [the migration guide](migration.md).

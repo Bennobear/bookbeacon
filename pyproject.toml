@@ -1,6 +1,6 @@
 [project]
 name = "bookbeacon"
-version = "0.2.2"
+version = "0.3.0"
 description = "Discord Rich Presence for readers and listeners"
 readme = "README.md"
 license = { file = "LICENSE" }

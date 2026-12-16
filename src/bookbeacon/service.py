@@ -1,6 +1,5 @@
 import asyncio
 import logging
-import re
 import ssl
 from collections.abc import Callable
 from dataclasses import dataclass
@@ -85,9 +84,9 @@ def reading_payload(activity: ReadingActivity, settings: Settings) -> dict[str, 
         not settings.show_generic_status
         and settings.show_book_cover
         and settings.use_openlibrary
-        and re.fullmatch(r'(?:[0-9]{9}[0-9Xx]|[0-9]{13})', activity.isbn)
+        and activity.cover_url
     ):
-        payload['large_image'] = f'https://covers.openlibrary.org/b/isbn/{activity.isbn}-L.jpg'
+        payload['large_image'] = activity.cover_url
     else:
         payload['large_image'] = LOGO_ASSET
         payload['large_text'] = PROVIDERS[settings.provider].name

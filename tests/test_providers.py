@@ -310,12 +310,21 @@ class ProviderTests(unittest.IsolatedAsyncioTestCase):
         with patch.object(provider, 'request', new_callable=AsyncMock) as request:
             request.side_effect = [
                 {'mediaProgress': [progress]},
-                {'media': {'metadata': {'title': 'Audio', 'authorName': 'Author'}}},
+                {
+                    'media': {
+                        'metadata': {
+                            'title': 'Audio',
+                            'authorName': 'Author',
+                            'asin': 'B08G9PRS1K',
+                        }
+                    }
+                },
             ]
             (result,) = await provider.reading_activities()
             self.assertEqual(result.media_type, MediaType.AUDIOBOOK)
             self.assertEqual(result.percentage, 50)
             self.assertEqual(result.position_seconds, 3600)
+            self.assertEqual(result.asin, 'B08G9PRS1K')
             self.assertAlmostEqual(result.updated_at.timestamp(), self.now.timestamp(), places=2)
 
     async def test_audiobookshelf_mixed_media_is_conservative(self):

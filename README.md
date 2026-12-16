@@ -8,6 +8,8 @@
 
 <p align="center">
   <a href="https://github.com/Bennobear/bookbeacon/releases"><img alt="GitHub release" src="https://img.shields.io/github/v/release/Bennobear/bookbeacon"></a>
+  <img alt="Discord Rich Presence" src="https://img.shields.io/badge/Discord-Rich%20Presence-5865F2">
+  <img alt="Python 3.12+" src="https://img.shields.io/badge/Python-3.12%2B-3776AB?logo=python&logoColor=white">
   <a href="LICENSE"><img alt="MIT license" src="https://img.shields.io/badge/license-MIT-blue"></a>
 </p>
 
@@ -16,7 +18,7 @@ BookBeacon (formerly BookOrbit RPC) is an independent desktop application that s
 It runs locally alongside Discord. No Discord user token, extra metadata API key or publicly accessible reading server is required.
 
 > [!NOTE]
-> The multi-provider rebrand is currently a development build. All six providers below have passed initial live-server smoke tests; full cross-platform, device and edge-case validation is still pending. Existing public releases may still be named BookOrbit RPC until the first BookBeacon release is published.
+> BookBeacon 0.3.0 is an early release. All six providers below have passed initial live-server smoke tests; full cross-platform, device and edge-case validation is still pending.
 
 ## Features
 
@@ -69,7 +71,7 @@ BookBeacon reports synchronized activity, not direct device activity. Dedicated 
 
 ### Releases
 
-After the first BookBeacon release, download the appropriate package from [GitHub Releases](https://github.com/Bennobear/bookbeacon/releases).
+Download the appropriate package from [GitHub Releases](https://github.com/Bennobear/bookbeacon/releases).
 
 | Platform | Architectures | Package |
 | --- | --- | --- |
@@ -81,7 +83,7 @@ Not every architecture-specific build has been tested. The desktop Discord clien
 
 ### Homebrew (macOS)
 
-Once the new cask has been published:
+Install via the Homebrew tap (available after the release packages have been published):
 
 ```bash
 brew install --cask bennobear/tap/bookbeacon
@@ -94,9 +96,11 @@ brew update
 brew upgrade --cask bookbeacon
 ```
 
+Existing BookOrbit RPC users: see the [migration guide](docs/migration.md) before upgrading.
+
 ### Running from source
 
-Install Git and [uv](https://docs.astral.sh/uv/getting-started/installation/). Clone the repository (select the multi-provider development branch while it is unmerged):
+Install Git and [uv](https://docs.astral.sh/uv/getting-started/installation/). Clone the repository:
 
 ```bash
 git clone https://github.com/Bennobear/bookbeacon.git
@@ -138,6 +142,7 @@ Most settings can be changed through the GUI. The INI uses a `[DEFAULT]` section
 | `show_book_cover` | `true` | Allow cover artwork. |
 | `show_generic_status` | `false` | Hide book-specific details. |
 | `use_openlibrary` | `false` | Allow public ISBN-based metadata enrichment. |
+| `use_metadata_fallback` | `false` | Also allow ASIN and title/author lookup; requires `use_openlibrary`. |
 | `start_minimized` | `false` | Minimize after successful Windows startup connection. |
 | `close_to_tray` | `true` | Minimize instead of quitting on window close. |
 | `check_updates` | `true` | Check GitHub for newer stable releases. |
@@ -150,7 +155,11 @@ Provider IDs: `bookorbit`, `komga`, `kavita`, `grimmory`, `audiobookshelf`, `cal
 
 ### Covers, links and page counts
 
-When Open Library lookup is enabled, BookBeacon uses ISBNs to retrieve public artwork, available book links and missing page-count metadata. Provider-supplied metadata takes precedence where available, including Hardcover links from BookOrbit. A missing ISBN or unavailable edition may leave artwork, links or page counts unavailable. Audiobooks without ISBNs may fall back to the application logo; ASIN-based and title/author fallback lookup are not implemented yet.
+When **Allow Open Library metadata lookup** is enabled, BookBeacon validates ISBN checksums, treats equivalent ISBN-10 and ISBN-13 identifiers as the same edition, and uses Open Library to retrieve public covers, links and missing edition page counts. Provider-supplied metadata takes precedence, including Hardcover links from BookOrbit.
+
+Enable **Allow additional metadata lookup** to also resolve audiobook ASINs from Audiobookshelf through [Audnexus](https://audnex.us/) (US catalog by default). If no link or cover is found, BookBeacon can search Open Library by title and author when both are set to be shown. Only a unique exact normalized work match is accepted; artwork may represent a different edition. Work-level search does not supply a page count. Podcasts do not use these book lookup services. When no public cover is found, the application logo is used.
+
+Metadata lookups are cached in memory, including empty results and failures, to avoid repeated external requests. Reconnect after correcting a book identifier or editing metadata.
 
 ### Configuration locations
 
@@ -160,7 +169,7 @@ When Open Library lookup is enabled, BookBeacon uses ISBNs to retrieve public ar
 | macOS | `~/Library/Application Support/BookBeacon` |
 | Linux | `$XDG_CONFIG_HOME/bookbeacon` or `~/.config/bookbeacon` |
 
-The default files are `bookbeacon.ini` and `bookbeacon.log`. If the new default INI is absent, BookBeacon reads the previous BookOrbit RPC default INI. Saving settings creates the new INI without deleting the old file. See [migration notes](docs/rebrand.md) for startup and package migration.
+The default files are `bookbeacon.ini` and `bookbeacon.log`. If the new default INI is absent, BookBeacon reads the previous BookOrbit RPC default INI. Saving settings creates the new INI without deleting the old file. See [migration notes](docs/migration.md) for startup and package migration.
 
 ## CLI usage
 
@@ -200,14 +209,14 @@ GitHub Actions builds Windows installers (PyInstaller and Inno Setup), macOS dis
 
 - **No Discord activity:** Check Discord Activity Sharing, server authentication and connection status. Verify that the reader or player is synchronizing to the selected server.
 - **Progress stops updating:** Check the server's own reading activity and adjust the inactivity timeout if the device syncs infrequently.
-- **Missing artwork or links:** Enable Open Library lookup and check the edition's ISBN. Not every edition has public metadata. Reconnect after editing metadata to clear the session cache.
+- **Missing artwork or links:** Enable Open Library lookup and check the edition's ISBN. For audiobooks or missing identifiers, optionally enable additional metadata lookup. Not every edition has public metadata. Reconnect after editing metadata to clear the session cache.
 - **Calibre authentication fails:** Enable authenticated Content Server access and restart the server after creating a user. Use the authenticated browser reader, not the standalone viewer.
 
 When [reporting an issue](https://github.com/Bennobear/bookbeacon/issues), include the selected provider, server and application versions, operating system, reading client and reproduction steps. Remove secrets and private server details from logs and screenshots.
 
 ## Privacy and security
 
-BookBeacon runs locally. It does not need your Discord user token. Use least-privilege provider credentials and HTTPS where possible. Credentials in the INI are stored locally, not in an OS credential vault. Reading details are shared according to your Discord privacy settings. Optional Open Library lookup sends book identifiers to public metadata services; update checks contact GitHub. Generic status hides book-specific presence details.
+BookBeacon runs locally. It does not need your Discord user token. Use least-privilege provider credentials and HTTPS where possible. Credentials in the INI are stored locally, not in an OS credential vault. Reading details are shared according to your Discord privacy settings. Optional Open Library lookup sends ISBNs to Open Library. The separate additional lookup setting, off by default, can send audiobook ASINs to Audnexus and book titles/authors to Open Library. Public cover URLs may be fetched by Discord and its image infrastructure. Provider credentials and private server URLs are not sent to these services by the metadata resolver. Update checks contact GitHub. Generic status disables external book metadata lookup and hides book-specific presence details.
 
 ## Contributing and acknowledgements
 

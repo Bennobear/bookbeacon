@@ -106,6 +106,7 @@ class AudiobookshelfProvider(HTTPProvider):
                     pct,
                     updated,
                     isbn=text(metadata.get('isbn')),
+                    asin=text(metadata.get('asin')),
                     media_type=mode,
                     position_seconds=position if mode != MediaType.BOOK else None,
                     duration_seconds=duration if mode != MediaType.BOOK else None,

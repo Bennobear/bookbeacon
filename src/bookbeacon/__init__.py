@@ -4,7 +4,7 @@ from typing import Any
 try:
     __version__ = version('bookbeacon')
 except PackageNotFoundError:
-    __version__ = '0.2.2'
+    __version__ = '0.3.0'
 
 
 def start_discord_rpc(*args: Any, **kwargs: Any) -> None:

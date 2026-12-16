@@ -28,6 +28,9 @@ class ReadingActivity:
     duration_seconds: float | None = None
     progress_unit: str | None = None  # e.g. chapter; never mislabel as printed pages.
 
+    asin: str = ''  # Audible identifier when supplied by the provider.
+    cover_url: str | None = None  # Public artwork only.
+
     @property
     def listening(self) -> bool:
         return self.media_type in (MediaType.AUDIOBOOK, MediaType.PODCAST)

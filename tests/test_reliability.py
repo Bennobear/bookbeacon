@@ -12,7 +12,7 @@ from bookbeacon.bookorbit import BookOrbitClient, BookOrbitError
 from bookbeacon.config import Settings
 from bookbeacon.instance import AlreadyRunningError, InstanceLock
 from bookbeacon.reading import ReadingActivity, parse_activity, presence_payload
-from bookbeacon.service import RetryBackoff, Status, monitor
+from bookbeacon.service import LOGO_ASSET, RetryBackoff, Status, monitor, reading_payload
 
 
 class InstanceTests(unittest.TestCase):
@@ -129,6 +129,22 @@ class MetadataTests(unittest.IsolatedAsyncioTestCase):
             self.assertEqual(await client.enrich_activity(self.activity), self.activity)
             self.assertEqual((await client.enrich_activity(self.activity)).page_count, 200)
             self.assertEqual(get.await_count, 2)
+
+
+class CoverPayloadTests(unittest.TestCase):
+    def test_resolved_cover_and_privacy(self) -> None:
+        settings = Settings('http://localhost:3000', 'test-key', '123', use_openlibrary=True)
+        cover = 'https://covers.openlibrary.org/b/id/123-L.jpg?default=false'
+        activity = ReadingActivity(42, 'Book', 'Author', 25, datetime.now(UTC), cover_url=cover)
+        self.assertEqual(reading_payload(activity, settings)['large_image'], cover)
+        for private in (
+            replace(settings, show_generic_status=True),
+            replace(settings, show_book_cover=False),
+            replace(settings, use_openlibrary=False),
+        ):
+            self.assertEqual(reading_payload(activity, private)['large_image'], LOGO_ASSET)
+        missing = replace(activity, cover_url=None, isbn='9780316383110')
+        self.assertEqual(reading_payload(missing, settings)['large_image'], LOGO_ASSET)
 
 
 class MonitorTests(unittest.IsolatedAsyncioTestCase):

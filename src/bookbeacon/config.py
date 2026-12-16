@@ -24,6 +24,7 @@ DEFAULTS = {
     'show_generic_status': 'false',
     'show_book_cover': 'true',
     'use_openlibrary': 'false',
+    'use_metadata_fallback': 'false',
     'log_level': 'INFO',
     'log_level_file': 'DEBUG',
     'log_max_bytes': '5242880',
@@ -103,6 +104,7 @@ class Settings:
     provider: str = 'bookorbit'
     username: str = field(default='', repr=False)
     password: str = field(default='', repr=False)
+    use_metadata_fallback: bool = False
 
     @classmethod
     def from_config(cls, config: SectionProxy) -> 'Settings':
@@ -156,4 +158,5 @@ class Settings:
             show_generic_status=config.getboolean('show_generic_status', fallback=False),
             show_book_cover=config.getboolean('show_book_cover', fallback=True),
             use_openlibrary=config.getboolean('use_openlibrary', fallback=False),
+            use_metadata_fallback=config.getboolean('use_metadata_fallback', fallback=False),
         )

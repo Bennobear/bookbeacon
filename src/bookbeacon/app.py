@@ -255,6 +255,13 @@ class RPCWindow(QMainWindow):
             'Allow Open Library metadata lookup',
             'Uses the ISBN to look up public artwork, book links and page counts.',
         )
+        self._check(
+            artwork_layout,
+            'use_metadata_fallback',
+            'Allow additional metadata lookup',
+            'Requires Open Library lookup. Sends audiobook ASINs to Audnexus and, '
+            'when title and author are shown, searches Open Library by title and author.',
+        )
         center.addWidget(artwork)
         center.addWidget(activity)
         center.addStretch()
@@ -385,6 +392,7 @@ class RPCWindow(QMainWindow):
             'show_reading_progress',
             'show_book_cover',
             'use_openlibrary',
+            'use_metadata_fallback',
         ):
             self.checks[key].setEnabled(not hidden)
 

@@ -34,7 +34,7 @@ body:
     attributes:
       label: BookBeacon Version
       description: Which version of BookBeacon are you using?
-      placeholder: "e.g., 0.2.2"
+      placeholder: "e.g., 0.3.0"
     validations:
       required: true
 
