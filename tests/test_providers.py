@@ -193,7 +193,7 @@ class ProviderTests(unittest.IsolatedAsyncioTestCase):
         }
         last = {'id': 2, 'pages': 100, 'pagesRead': 100, 'lastReadingProgressUtc': self.iso}
         with patch.object(provider, 'request', new_callable=AsyncMock) as request:
-            request.side_effect = [[series], [{'chapters': [first, last]}]]
+            request.side_effect = [[series], [{'chapters': [first, last]}], [series]]
             self.assertEqual(await provider.reading_activities(), [])
 
     async def test_grimmory_login_and_summary(self):
@@ -273,7 +273,6 @@ class ProviderTests(unittest.IsolatedAsyncioTestCase):
         }
         with patch.object(provider, 'request', new_callable=AsyncMock) as request:
             request.side_effect = [
-                data,
                 data,
                 {
                     'title': 'Calibre Book',

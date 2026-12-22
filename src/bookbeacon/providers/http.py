@@ -1,5 +1,6 @@
 """Shared HTTP transport and parsing helpers for remote adapters."""
 
+from collections.abc import AsyncIterator, Awaitable, Callable
 from datetime import UTC, datetime
 from math import isfinite
 from time import monotonic
@@ -87,6 +88,40 @@ def timestamp(
 
 def recent(date: datetime | None, timeout: int) -> bool:
     return date is not None and 0 <= (datetime.now(UTC) - date).total_seconds() < timeout
+
+
+async def newest_first(
+    fetch: Callable[[int], Awaitable[list[dict[str, Any]]]],
+    fallback_size: int,
+    *,
+    initial: list[dict[str, Any]] | None = None,
+    read_date: Callable[[dict[str, Any]], datetime | None] | None = None,
+) -> AsyncIterator[dict[str, Any]]:
+    """Ask for one row. Only widen when the consumer rejects the first result."""
+    first = initial if initial is not None else await fetch(1)
+    if not first:
+        return
+    seen: set[int | str] = set()
+    for attempt in range(2):
+        batch = first if attempt == 0 else await fetch(fallback_size)
+        if read_date is not None:
+            oldest = datetime.min.replace(tzinfo=UTC)
+            batch = sorted(batch, key=lambda row: read_date(row) or oldest, reverse=True)
+        for row in batch[:fallback_size]:
+            key = row.get('id')
+            if isinstance(key, (str, int)) and not isinstance(key, bool):
+                if key in seen:
+                    continue
+                seen.add(key)
+            yield row
+        # Some server versions ignore page size and return a whole page.
+        if len(first) != 1:
+            return
+
+
+def stale(date: datetime | None, timeout: int) -> bool:
+    """A stale row ends a descending search. A future or missing date does not."""
+    return date is not None and (datetime.now(UTC) - date).total_seconds() >= timeout
 
 
 class HTTPProvider:

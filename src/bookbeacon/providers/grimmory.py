@@ -1,16 +1,20 @@
 """Grimmory paginated books API, using user credentials and short-lived access token."""
 
+from typing import Any
+
 from ..models import ReadingActivity
 from .base import ProviderError
 from .http import (
     HTTPProvider,
     authors,
     mapping,
+    newest_first,
     object_response,
     percentage,
     positive_int,
     recent,
     rows,
+    stale,
     text,
     timestamp,
 )
@@ -31,7 +35,7 @@ class GrimmoryProvider(HTTPProvider):
             raise ProviderError('Missing access token in authentication response')
         self.headers['Authorization'] = f'Bearer {token}'
 
-    async def reading_activities(self) -> list[ReadingActivity]:
+    async def _books(self, size: int) -> list[dict[str, Any]]:
         result = object_response(
             await self.request(
                 '/api/v1/books/page',
@@ -48,14 +52,22 @@ class GrimmoryProvider(HTTPProvider):
                         'file_type:AZW3',
                     ],
                     'sort': '-lastReadTime',
-                    'size': 48,
+                    'size': size,
                 },
             )
         )
-        activities = []
-        for book in rows(result.get('content')):
+        return rows(result.get('content'))
+
+    async def reading_activities(self) -> list[ReadingActivity]:
+        async for book in newest_first(
+            self._books,
+            48,
+            read_date=lambda book: timestamp(book.get('lastReadTime')),
+        ):
             book_id = positive_int(book.get('id'))
             updated = timestamp(book.get('lastReadTime'))
+            if stale(updated, self.settings.inactivity_timeout):
+                break
             if (
                 book_id is None
                 or updated is None
@@ -71,7 +83,7 @@ class GrimmoryProvider(HTTPProvider):
             pct = percentage(mapping(book.get('epubProgress')).get('percentage'))
             if pct == 100:
                 continue
-            activities.append(
+            return [
                 ReadingActivity(
                     book_id,
                     text(metadata.get('title')) or 'Unknown book',
@@ -81,5 +93,5 @@ class GrimmoryProvider(HTTPProvider):
                     isbn=text(metadata.get('isbn13')) or text(metadata.get('isbn10')),
                     page_count=positive_int(metadata.get('pageCount')),
                 )
-            )
-        return activities
+            ]
+        return []

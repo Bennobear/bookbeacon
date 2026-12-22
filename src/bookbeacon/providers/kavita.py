@@ -2,41 +2,58 @@
 
 from typing import Any
 
+import aiohttp
+
+from ..config import Settings
 from ..models import ReadingActivity
 from .bookorbit import hardcover_url
-from .http import HTTPProvider, number, percentage, positive_int, recent, rows, text, timestamp
+from .http import (
+    HTTPProvider,
+    newest_first,
+    number,
+    percentage,
+    positive_int,
+    recent,
+    rows,
+    stale,
+    text,
+    timestamp,
+)
 
 
 class KavitaProvider(HTTPProvider):
-    async def _on_deck(self) -> list[dict[str, Any]]:
+    def __init__(self, session: aiohttp.ClientSession, settings: Settings) -> None:
+        super().__init__(session, settings)
+        self._initial: list[dict[str, Any]] | None = None
+
+    async def _on_deck(self, size: int) -> list[dict[str, Any]]:
         return rows(
             await self.request(
                 '/api/Series/on-deck',
                 method='POST',
-                params={'pageNumber': 1, 'pageSize': 20, 'libraryId': 0},
+                params={'pageNumber': 1, 'pageSize': size, 'libraryId': 0},
                 body={},
             )
         )
 
     async def authenticate(self) -> None:
         self.headers['x-api-key'] = self.settings.api_key
-        await self._on_deck()
+        self._initial = None
+        self._initial = await self._on_deck(1)
 
     async def reading_activities(self) -> list[ReadingActivity]:
-        activities = []
-        inspected = 0
-        for series in await self._on_deck():
+        initial, self._initial = self._initial, None
+        # On-deck is ordered by the most recent user progress in each series.
+        async for series in newest_first(self._on_deck, 5, initial=initial):
             series_id = positive_int(series.get('id'))
             date = timestamp(series.get('latestReadDate'))
+            if stale(date, self.settings.inactivity_timeout):
+                break
             if not series_id or (
                 date is not None and not recent(date, self.settings.inactivity_timeout)
             ):
                 continue
-            # Some servers emit local series dates without an offset. Fall back
-            # to a bounded number of chapter lookups, using their explicit UTC field.
-            if inspected >= 5:
-                break
-            inspected += 1
+            # A local timestamp without an offset requires the UTC chapter lookup.
             volumes = rows(
                 await self.request('/api/Series/volumes', params={'seriesId': series_id})
             )
@@ -50,6 +67,8 @@ class KavitaProvider(HTTPProvider):
             if not candidates:
                 continue
             updated, chapter_id, chapter = max(candidates, key=lambda item: item[0])
+            if stale(updated, self.settings.inactivity_timeout) and date is None:
+                break
             if not recent(updated, self.settings.inactivity_timeout):
                 continue
             pages = positive_int(chapter.get('pages'))
@@ -64,7 +83,7 @@ class KavitaProvider(HTTPProvider):
                 if text(writer.get('name'))
             )
             fixed = chapter.get('format', series.get('format')) in (0, 1, 4)
-            activities.append(
+            return [
                 ReadingActivity(
                     f'{series_id}:{chapter_id}',
                     title,
@@ -76,5 +95,5 @@ class KavitaProvider(HTTPProvider):
                     page_count=pages if fixed else None,
                     page_number=positive_int(chapter.get('pagesRead')) if fixed else None,
                 )
-            )
-        return activities
+            ]
+        return []

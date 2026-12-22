@@ -1,10 +1,13 @@
 """Komga user-scoped books and progression API."""
 
+from typing import Any
+
 from ..models import ReadingActivity
 from .base import ProviderError
 from .http import (
     HTTPProvider,
     mapping,
+    newest_first,
     number,
     object_response,
     percentage,
@@ -12,6 +15,7 @@ from .http import (
     recent,
     rows,
     segment,
+    stale,
     text,
     timestamp,
 )
@@ -39,20 +43,28 @@ class KomgaProvider(HTTPProvider):
         locations = mapping(mapping(mapping(result).get('locator')).get('locations'))
         return percentage(locations.get('totalProgression'), fraction=True)
 
-    async def reading_activities(self) -> list[ReadingActivity]:
+    async def _books(self, size: int) -> list[dict[str, Any]]:
         result = object_response(
             await self.request(
                 '/api/v1/books/list',
                 method='POST',
-                params={'page': 0, 'size': 50, 'sort': 'readProgress.readDate,desc'},
+                params={'page': 0, 'size': size, 'sort': 'readProgress.readDate,desc'},
                 body={'condition': {'readStatus': {'operator': 'is', 'value': 'IN_PROGRESS'}}},
             )
         )
-        activities = []
-        for book in rows(result.get('content')):
+        return rows(result.get('content'))
+
+    async def reading_activities(self) -> list[ReadingActivity]:
+        async for book in newest_first(
+            self._books,
+            50,
+            read_date=lambda book: timestamp(mapping(book.get('readProgress')).get('readDate')),
+        ):
             progress = mapping(book.get('readProgress'))
             date = timestamp(progress.get('readDate'))
             book_id = text(book.get('id'))
+            if stale(date, self.settings.inactivity_timeout):
+                break
             if not book_id or date is None or not recent(date, self.settings.inactivity_timeout):
                 continue
             if progress.get('completed') is True:
@@ -77,7 +89,7 @@ class KomgaProvider(HTTPProvider):
                 )
             if pct == 100:
                 continue
-            activities.append(
+            return [
                 ReadingActivity(
                     book_id,
                     title,
@@ -88,5 +100,5 @@ class KomgaProvider(HTTPProvider):
                     page_count=pages,
                     page_number=positive_int(progress.get('page')) if pages else None,
                 )
-            )
-        return activities
+            ]
+        return []

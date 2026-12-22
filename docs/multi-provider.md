@@ -52,33 +52,50 @@ Supply the key via `KOMGA_API_KEY` in the environment rather than passing it on 
 
 ## API research and implementation details
 
+### Polling and request counts
+
+BookOrbit, Komga, Kavita and Grimmory request one result in descending reading order. An empty list ends discovery. If the first record cannot be used, BookBeacon can request a larger window once and skip IDs it has already checked. A valid but expired reading position is treated as inactivity. Sort order matters, especially on older servers and when multiple entries share a timestamp.
+
+Kavita, Calibre and Audiobookshelf reuse the first authenticated response for the initial poll. Calibre and Audiobookshelf request details for the newest eligible activity first. Audiobookshelf observes all progress rows to distinguish listening from reading and tries the next candidate if a podcast episode is missing.
+
+The table describes routine activity requests. Authentication, missing metadata, compatibility retries and public metadata lookups can add requests.
+
+| Provider | Typical requests per poll | Upstream source checked |
+| --- | --- | --- |
+| BookOrbit | 1 shelf plus 1 progress request if populated | [v3.13.0](https://github.com/bookorbit/bookorbit/blob/v3.13.0/server/src/modules/dashboard/dashboard.repository.ts#L109-L139) |
+| Komga | 1 list plus 1 locator for a recent EPUB | [1.30.3](https://github.com/gotson/komga/blob/1.30.3/komga/src/main/kotlin/org/gotson/komga/infrastructure/jooq/main/BookDtoDao.kt#L97-L160) |
+| Kavita | 1 on-deck request and up to 1 volume lookup on the normal path | [v0.9.2](https://github.com/Kareadita/Kavita/blob/v0.9.2/Kavita.Database/Repositories/SeriesRepository.cs#L750-L774) |
+| Grimmory | 1 filtered list | [v3.7.0](https://github.com/grimmory-tools/grimmory/blob/v3.7.0/backend/src/main/java/org/booklore/service/browse/BookSortRegistry.java#L53-L55) |
+| Audiobookshelf | 1 progress list plus item details on a cache miss | [v3.0.1](https://github.com/advplyr/audiobookshelf/blob/v3.0.1/server/controllers/MeController.js#L107-L115) |
+| Calibre | 1 interface update plus book details on a cache miss | [v9.21.0](https://github.com/kovidgoyal/calibre/blob/v9.21.0/src/calibre/srv/last_read.py#L89-L102) |
+
 ### BookOrbit
 
-Existing authenticated `/api/v1/auth/me`, `/dashboard/scrollers/continue-reading`, per-book `/books/{id}/progress` and optional `/books/{id}` metadata logic retained. BookOrbit progress uses ISO timestamps and 0–100 percentages. Existing page compatibility heuristic, timer, backoff, and privacy preferences are preserved.
+BookBeacon authenticates through `/api/v1/auth/me` and requests `/dashboard/scrollers/continue-reading?limit=1`. BookOrbit sorts by the primary file's `lastReadAt`, then descending book ID. BookBeacon reads `/books/{id}/progress` for per-file timestamps and positions. The shelf card's `updatedAt` describes book metadata. If the first book disappeared (HTTP 404) or has no usable progress rows, discovery can widen to five books. A valid first book ends the search. A secondary file in a different book can have newer progress than the first book's primary file and be missed. Optional book details are cached.
 
 ### Komga
 
 [OpenAPI schema](https://raw.githubusercontent.com/gotson/komga/master/komga/docs/openapi.json) · [API docs](https://komga.org/docs/openapi/) · [KOReader integration](https://komga.org/docs/guides/koreader/)
 
-Uses `X-API-Key`, `/api/v2/users/me`, and `POST /api/v1/books/list` with an in-progress condition and read-date sort. Reads `readProgress.readDate`, not the metadata modification timestamp. Requests up to 50 items, filters recent progress, reads `media.pagesCount` for non-EPUB files and the Readium `GET /api/v1/books/{id}/progression` locator for EPUB progress. If a locator is unavailable, reports activity without claiming a page number or percentage. No content is downloaded and no progress is written. The current API was smoke-tested; older Komga releases may not implement the v2 identity or POST search API.
+Uses `X-API-Key`, `/api/v2/users/me`, and `POST /api/v1/books/list` with an in-progress condition and read-date sort. Reads `readProgress.readDate`, not the metadata modification timestamp. Requests one item with a fallback of 50, filters recent progress, reads `media.pagesCount` for non-EPUB files and the Readium `GET /api/v1/books/{id}/progression` locator for EPUB progress. If a locator is unavailable, reports activity without claiming a page number or percentage. No content is downloaded and no progress is written. The current API was smoke-tested; older Komga releases may not implement the v2 identity or POST search API.
 
 ### Kavita
 
 [Official API](https://www.kavitareader.com/docs/api/) · [On-deck schema](https://skmtc.dev/kareadita/apis/kavita/docs/api/Series/on-deck/post) · [Volumes schema](https://skmtc.dev/kareadita/apis/kavita/docs/api/Series/volumes/get)
 
-Uses `x-api-key` and `POST /api/Series/on-deck`, then `GET /api/Series/volumes` with user-specific chapter progress. Reads `lastReadingProgressUtc` rather than the file modification timestamp. A chapter's pages-read count divided by chapter pages gives a reader-relative fraction. EPUBs do not get physical page numbers. Discovery scans 20 on-deck series and at most five series' volumes per cycle; very large libraries or recently completed series can be missed. The Auth Key and EPUB progress were smoke-tested. A separate live activity endpoint is not used because user permissions and external-client coverage need verification. Some clients may update only series-level or coarse chapter progress.
+Uses `x-api-key` and `POST /api/Series/on-deck`, then `GET /api/Series/volumes` with user-specific chapter progress. Reads `lastReadingProgressUtc` rather than the file modification timestamp. A chapter's pages-read count divided by chapter pages gives a reader-relative fraction. EPUBs do not get physical page numbers. On-deck sorts series by the latest user progress. Discovery starts with one series and can widen to five if chapter data is unusable or the latest chapter is complete. The Auth Key and EPUB progress were smoke-tested. A separate live activity endpoint is not used because user permissions and external-client coverage need verification. Some clients may update only series-level or coarse chapter progress.
 
 ### Grimmory
 
 [API documentation](https://grimmory.org/api/) · [Login](https://grimmory.org/api/operations/loginuser/) · [Continue reading](https://grimmory.org/api/operations/appgetcontinuereading/)
 
-Uses `POST /api/v1/auth/login` with local credentials and keeps the returned access token in memory. A failed poll causes reauthentication through the existing shared backoff. Uses `GET /api/v1/books/page` with repeated `facet` parameters for reading status and supported file types, sorted by `-lastReadTime`, with a size of 48. Reads `content`, `metadata`, `primaryFile`, `lastReadTime` and `epubProgress.percentage` (0–100), verified against the live EPUB response. Other formats may report activity without percentage; their progress fields have not yet been validated. SSO and audiobook sessions are not implemented. External-client synchronization remains unverified.
+Uses `POST /api/v1/auth/login` with local credentials and keeps the returned access token in memory. A failed poll causes reauthentication through the existing shared backoff. Uses `GET /api/v1/books/page` with repeated `facet` parameters for reading status and supported file types, sorted by `-lastReadTime`, with a size of one and a fallback of 48. Reads `content`, `metadata`, `primaryFile`, `lastReadTime` and `epubProgress.percentage` (0–100), verified against the live EPUB response. Other formats may report activity without percentage; their progress fields have not yet been validated. SSO and audiobook sessions are not implemented. External-client synchronization remains unverified.
 
 ### Audiobookshelf
 
 [API reference](https://api.audiobookshelf.org/)
 
-Uses Bearer authentication, `/api/me` and `/api/items/{id}?expanded=1`. The user's `mediaProgress` records contain `lastUpdate` in milliseconds and fractional `progress`/`ebookProgress`. The normalizer converts progress to 0–100 and reports time position/duration for audiobooks. Podcast episode IDs are resolved against the expanded item's episodes. Finished items are excluded. Because ebook and audio share a timestamp, records with both kinds of progress are suppressed until a change in only one kind of progress identifies the mode. This is intentionally conservative and may miss activity. The admin-only online-user playback endpoint is not used. Pause detection is timeout-based, not real-time. API-token authentication and ebook/audio progress were smoke-tested; podcasts remain unverified.
+Uses Bearer authentication, `/api/me/progress` and `/api/items/{id}?expanded=1`. HTTP 404 or 405 on the progress route switches to `/api/me` until reauthentication. The progress route still returns all progress rows, without the rest of the user profile. The user's `mediaProgress` records contain `lastUpdate` in milliseconds and fractional `progress`/`ebookProgress`. The normalizer converts progress to 0–100 and reports time position/duration for audiobooks. Podcast episode IDs are resolved against the expanded item's episodes. Finished items are excluded. Because ebook and audio share a timestamp, records with both kinds of progress are suppressed until a change in only one kind of progress identifies the mode. This is intentionally conservative and may miss activity. The admin-only online-user playback endpoint is not used. Pause detection is timeout-based, not real-time. API-token authentication and ebook/audio progress were smoke-tested; podcasts remain unverified.
 
 ### Calibre Content Server (not Calibre-Web)
 

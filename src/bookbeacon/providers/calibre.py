@@ -26,6 +26,7 @@ from .http import (
 
 
 class CalibreProvider(HTTPProvider):
+    _initial: list[dict[str, Any]] | None = None
     _translations_hash: str = ''
 
     async def authenticate(self) -> None:
@@ -38,7 +39,8 @@ class CalibreProvider(HTTPProvider):
                     login=self.settings.username, password=self.settings.password
                 ),
             )
-        await self._recently_read()
+        self._initial = None
+        self._initial = await self._recently_read()
 
     async def _recently_read(self) -> list[dict[str, Any]]:
         path = '/interface-data/update'
@@ -53,8 +55,10 @@ class CalibreProvider(HTTPProvider):
         return rows(result.get('recently_read_by_user'))
 
     async def reading_activities(self) -> list[ReadingActivity]:
-        activities = []
-        for item in await self._recently_read():
+        initial, self._initial = self._initial, None
+        candidates = []
+        items = initial if initial is not None else await self._recently_read()
+        for item in items:
             updated = timestamp(item.get('epoch'), divisor=1_000_000_000)
             book_id = positive_int(item.get('book_id'))
             library = text(item.get('library_id'))
@@ -63,15 +67,18 @@ class CalibreProvider(HTTPProvider):
                 continue
             if not recent(updated, self.settings.inactivity_timeout):
                 continue
-            book = await self.cached_object(f'/ajax/book/{book_id}/{segment(library)}')
-            activities.append(
-                ReadingActivity(
-                    f'{library}:{book_id}',
-                    text(book.get('title')) or 'Unknown book',
-                    authors(book.get('authors')),
-                    pct,
-                    updated,
-                    isbn=text(mapping(book.get('identifiers')).get('isbn')),
-                )
+            candidates.append((updated, book_id, library, pct))
+        if not candidates:
+            return []
+        updated, book_id, library, pct = max(candidates, key=lambda row: row[0])
+        book = await self.cached_object(f'/ajax/book/{book_id}/{segment(library)}')
+        return [
+            ReadingActivity(
+                f'{library}:{book_id}',
+                text(book.get('title')) or 'Unknown book',
+                authors(book.get('authors')),
+                pct,
+                updated,
+                isbn=text(mapping(book.get('identifiers')).get('isbn')),
             )
-        return activities
+        ]
